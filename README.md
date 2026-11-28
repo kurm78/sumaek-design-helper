@@ -14,3 +14,5 @@ Vercel에서 이 저장소를 Import 하면 설정 없이 배포됩니다(Framew
 ## 키 발급
 - Gemini: Google AI Studio → Get API key
 - GPT: platform.openai.com → API keys (결제 등록 필요)
+
+배포 주소: https://sumaek-design-helper.vercel.app (`main`에 푸시하면 Vercel이 자동 배포)
