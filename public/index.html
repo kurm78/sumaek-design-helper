@@ -108,6 +108,12 @@
   .lvtag { font-size:11px; color:var(--ok); border:1px solid #9ed8b8; border-radius:5px; padding:0 5px; margin-left:4px; white-space:nowrap; }
   .picked { margin-top:10px; padding:10px 12px; background:var(--soft); border-radius:10px; font-size:13.5px; }
   .picked .none { color:var(--gray); }
+  .tbfiles { list-style:none; margin:0; padding:0; }
+  .tbfiles li { display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px dashed var(--line); }
+  .tbfiles li:last-child { border-bottom:0; }
+  .tbfiles .nm { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .tbfiles .no { flex:none; font-size:11.5px; font-weight:800; color:#fff; background:var(--blue); border-radius:4px; padding:0 6px; }
+  .tbsum { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px; }
   .lvbox { margin-top:8px; border-left:3px solid var(--ok); padding:6px 10px; background:#f2fbf6; border-radius:0 8px 8px 0; font-size:13.5px; }
   details.more summary { cursor:pointer; color:var(--blue-d); font-weight:800; margin-top:12px; }
   /* ===== 교과서 PDF ===== */
@@ -509,9 +515,9 @@
       <section class="panel" id="tbPanel">
         <div class="ph"><span class="num">2</span><h2>교과서 PDF 분석</h2><span class="ptag">선택</span></div>
         <div class="drop" id="tbDrop">
-          <input type="file" id="tbFile" accept="application/pdf,.pdf" hidden>
-          <div><b>교과서 PDF 끌어다 놓기</b> 또는 <button type="button" class="sbtn" id="tbPick">파일 고르기</button></div>
-          <div class="hint" style="margin-top:4px">수업할 단원 쪽만 PDF로 저장 · 14MB 이하 · 이 화면에만 보관 · 분석할 때만 선택한 AI(<span class="pvn">Gemini</span>)로 전송</div>
+          <input type="file" id="tbFile" accept="application/pdf,.pdf" multiple hidden>
+          <div><b>교과서 PDF 끌어다 놓기 (여러 개 가능)</b> 또는 <button type="button" class="sbtn" id="tbPick">파일 고르기</button></div>
+          <div class="hint" style="margin-top:4px">수업할 단원 쪽만 PDF로 저장 · 최대 10개 · 합계 14MB 이하 · 이 화면에만 보관 · 분석할 때만 선택한 AI(<span class="pvn">Gemini</span>)로 전송</div>
         </div>
         <div class="picked" id="tbInfo" hidden></div>
         <div class="toolbar" style="margin-top:10px">
@@ -828,7 +834,7 @@ function renderSummary() {
   const f = readForm();
   const rows = [['학교급', [f.school, f.grade ? f.grade + '학년' : ''].filter(Boolean).join(' ') || '—'], ['과목', f.subject || '—'], ['단원', f.unit || '—'],
     ['성취기준', pick.codes.length ? pick.codes.join(' ') : (f.standard ? '직접 입력' : '—')], ['성취수준', f.levelTarget ? f.levelTarget + ' 수준 목표' : '—'],
-    ['교과서', f.tbAnalysis ? '분석 반영' + (f.tbSendPdf ? ' + PDF 원본' : '') : f.tbSendPdf ? 'PDF 원본' : tb.data ? 'PDF 올림 · 분석 전' : '—'],
+    ['교과서', f.tbAnalysis ? '분석 반영' + (f.tbSendPdf ? ' + PDF 원본' : '') : f.tbSendPdf ? 'PDF 원본' : tb.files.length ? 'PDF ' + tb.files.length + '개 올림 · 분석 전' : '—'],
     ['시간', f.minutes ? f.lessonNo + '차시 · ' + f.minutes + '분' : '—']];
   rows.forEach(([a, b]) => { const r = el('div', null, 'sumrow'); r.append(el('span', a), el('span', b)); box.append(r); });
 }
@@ -843,11 +849,13 @@ function readForm() {
   const f = {}; FIELDS.forEach(id => { f[id] = ($(id).value || '').trim(); });
   f.useSearch = $('useSearch').checked; f.codes = pick.codes.slice(); f.subjectKey = pick.subjectKey;
   f.tbAnalysis = $('tbUse').checked && tb.analysis ? tb.analysis : null;
-  f.tbName = tb.name || (tb.analysis && tb.analysis.fileName) || '';
-  f.tbSendPdf = $('tbSendPdf').checked && !!tb.data;
+  f.tbName = tb.files.map(x => x.name).join(', ') || (tb.analysis && tb.analysis.fileName) || '';
+  f.tbSendPdf = $('tbSendPdf').checked && tb.files.length > 0;
   return f;
 }
-function pdfParts(f) { return f && f.tbSendPdf && tb.data ? [{ inlineData: { mimeType: 'application/pdf', data: tb.data } }] : []; }
+function pdfParts(f) { return f && f.tbSendPdf ? tbParts() : []; }
+// 여러 PDF: 파일마다 [자료 n] 이름표를 앞에 붙여 보낸다(쪽 번호를 어느 파일 것인지 구분)
+function tbParts() { const multi = tb.files.length > 1; return tb.files.flatMap((x, i) => (multi ? [{ text: '[자료 ' + (i + 1) + '] ' + x.name }] : []).concat([{ inlineData: { mimeType: 'application/pdf', data: x.data } }])); }
 function validateForm(f) {
   let first = null;
   for (const id of Object.keys(REQUIRED)) {
@@ -878,7 +886,7 @@ function lessonInfo(f) {
     '학생 상황: ' + f.students, '수업 조건: ' + f.conditions, '교과서 정의·설명 원문: ' + (f.textbook || '제공되지 않음')]).concat(tbLines(f)).join('\n');
 }
 function tbLines(f) {
-  const a = f.tbAnalysis; if (!a) return f.tbSendPdf ? ['교과서 PDF: 첨부함(교사가 올린 해당 단원 쪽)'] : [];
+  const a = f.tbAnalysis; if (!a) return f.tbSendPdf ? ['교과서 PDF: ' + tb.files.length + '개 첨부함(교사가 올린 해당 단원 쪽' + (tb.files.length > 1 ? ', 파일마다 [자료 n] 표시' : '') + ')'] : [];
   return ['[교과서 분석 · 교사가 올린 PDF' + (f.tbName ? ' ' + f.tbName : '') + ']', '범위: ' + a.scope,
     '핵심 정의: ' + a.definitions.map(d => d.term + ' — ' + d.text + ' (' + d.page + ')').join(' / '),
     '전개 순서: ' + a.flow.join(' → '),
@@ -997,9 +1005,9 @@ function toJsonSchema(s, st) {
   return o;
 }
 function oaContent(extraParts, text) {
-  const c = [];
-  extraParts.forEach((p, i) => {
-    if (p.inlineData && p.inlineData.mimeType === 'application/pdf') c.push({ type: 'input_file', filename: 'textbook' + (i ? i : '') + '.pdf', file_data: 'data:application/pdf;base64,' + p.inlineData.data });
+  const c = []; let pdfNo = 0;
+  extraParts.forEach(p => {
+    if (p.inlineData && p.inlineData.mimeType === 'application/pdf') c.push({ type: 'input_file', filename: 'textbook-' + (++pdfNo) + '.pdf', file_data: 'data:application/pdf;base64,' + p.inlineData.data });
     else if (p.inlineData) c.push({ type: 'input_image', image_url: 'data:' + p.inlineData.mimeType + ';base64,' + p.inlineData.data });
     else if (p.text) c.push({ type: 'input_text', text: p.text });
   });
@@ -1249,8 +1257,10 @@ async function copyText(text, okMsg) {
 }
 
 // ===== 교과서 PDF: 파일은 메모리에만, 분석할 때만 Gemini로 보낸다 =====
-const MAX_PDF = 14 * 1024 * 1024;   // base64로 바뀌면 약 19MB → Gemini 요청 한도(20MB) 안
-const tb = { name: '', size: 0, data: null, analysis: null };
+const MAX_PDF = 14 * 1024 * 1024;   // 합계 기준. base64로 바뀌면 약 19MB → Gemini 요청 한도(20MB) 안
+const MAX_PDF_COUNT = 10;
+const tb = { files: [], analysis: null };   // files: [{ name, size, data(base64) }]
+const tbTotal = () => tb.files.reduce((s, x) => s + x.size, 0);
 const TB_SCHEMA = { type: 'OBJECT', properties: {
   scope: S,
   definitions: { type: 'ARRAY', items: { type: 'OBJECT', properties: { term: S, text: S, page: S }, required: ['term', 'text', 'page'] } },
@@ -1259,33 +1269,56 @@ const TB_SCHEMA = { type: 'OBJECT', properties: {
   cautions: { type: 'ARRAY', items: S },
   alignment: S
 }, required: ['scope', 'definitions', 'flow', 'examples', 'cautions', 'alignment'] };
-const TB_SYSTEM = '너는 중등 수학 교과서를 분석하는 수업 설계 보조자다. 첨부한 교과서 PDF에 실제로 적힌 내용만 근거로 정리한다. 정의 문장은 PDF에 적힌 그대로 옮기고 쪽 번호를 적는다. PDF에서 찾지 못한 내용은 지어내지 말고 "자료 없음"이라고 쓴다.';
+const TB_SYSTEM = '너는 중등 수학 교과서를 분석하는 수업 설계 보조자다. 첨부한 교과서 PDF에 실제로 적힌 내용만 근거로 정리한다. 정의 문장은 PDF에 적힌 그대로 옮기고 쪽 번호를 적는다. PDF가 여러 개면 모두 함께 보고 하나로 정리하며, 쪽 번호 앞에 [자료 n] 번호를 붙인다. PDF에서 찾지 못한 내용은 지어내지 말고 "자료 없음"이라고 쓴다.';
 const fmtMB = n => (n / 1048576).toFixed(1) + 'MB';
 
-function setTbFile(file) {
-  if (!file) return;
-  if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) { showMsg('error', 'PDF 파일만 올리기 가능'); return; }
-  if (file.size > MAX_PDF) { showMsg('error', '파일 크기 ' + fmtMB(file.size) + ' · 14MB 이하로 줄이기\n· 수업할 쪽만 다시 저장: PDF 열기 → 인쇄 → "PDF로 저장" → 페이지 범위 지정'); return; }
-  const rd = new FileReader();
-  rd.onerror = () => showMsg('error', 'PDF 읽기 실패 · 다른 파일로 다시 시도');
-  rd.onload = () => {
-    const s = String(rd.result); tb.data = s.slice(s.indexOf(',') + 1); tb.name = file.name; tb.size = file.size; tb.analysis = null;
-    renderTb(); renderSummary(); showMsg('info', '교과서 PDF 올림 · [' + PV() + '로 교과서 분석] 누르기');
-  };
-  rd.readAsDataURL(file);
+function readPdf(file) {
+  return new Promise((res, rej) => { const rd = new FileReader(); rd.onerror = () => rej(new Error('read')); rd.onload = () => { const s = String(rd.result); res(s.slice(s.indexOf(',') + 1)); }; rd.readAsDataURL(file); });
 }
-function clearTb() { tb.name = ''; tb.size = 0; tb.data = null; tb.analysis = null; renderTb(); renderSummary(); }
+async function addTbFiles(list) {
+  const files = Array.from(list || []); if (!files.length) return;
+  const bad = files.filter(f => f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name));
+  const pdfs = files.filter(f => !bad.includes(f) && !tb.files.some(x => x.name === f.name && x.size === f.size));
+  const notes = [];
+  if (bad.length) notes.push('PDF가 아니라 뺌: ' + bad.map(f => f.name).join(', '));
+  if (pdfs.length < files.length - bad.length) notes.push('이미 올린 파일은 건너뜀');
+  let total = tbTotal(); const take = [];
+  for (const f of pdfs) {
+    if (tb.files.length + take.length >= MAX_PDF_COUNT) { notes.push('최대 ' + MAX_PDF_COUNT + '개까지 · 나머지 뺌'); break; }
+    if (total + f.size > MAX_PDF) { notes.push(f.name + ' 뺌 · 합계 ' + fmtMB(total + f.size) + ' → 14MB 이하로\n· 수업할 쪽만 다시 저장: PDF 열기 → 인쇄 → "PDF로 저장" → 페이지 범위 지정'); continue; }
+    take.push(f); total += f.size;
+  }
+  if (!take.length) { showMsg('error', notes.join('\n') || '올릴 PDF 없음'); return; }
+  try {
+    const datas = await Promise.all(take.map(readPdf));
+    take.forEach((f, i) => tb.files.push({ name: f.name, size: f.size, data: datas[i] }));
+  } catch (e) { showMsg('error', 'PDF 읽기 실패 · 다른 파일로 다시 시도'); return; }
+  tb.analysis = null;   // 자료가 바뀌면 이전 분석은 버리고 다시 분석
+  renderTb(); renderSummary();
+  showMsg(notes.length ? 'info' : 'info', '교과서 PDF ' + tb.files.length + '개 올림 · [' + PV() + '로 교과서 분석] 누르기' + (notes.length ? '\n· ' + notes.join('\n· ') : ''));
+}
+function removeTbFile(i) { tb.files.splice(i, 1); tb.analysis = null; renderTb(); renderSummary(); }
+function clearTb() { tb.files = []; tb.analysis = null; renderTb(); renderSummary(); }
 function renderTb() {
   const info = $('tbInfo'); info.textContent = '';
-  info.hidden = !tb.name && !(tb.analysis);
-  if (tb.name) {
-    info.append(el('b', '📄 ' + tb.name), el('span', ' · ' + fmtMB(tb.size) + ' · 이 화면에만 보관 ', 'hint'));
-    const x = el('button', '빼기', 'sbtn'); x.type = 'button'; x.onclick = () => { if (!busy) clearTb(); }; info.append(x);
+  info.hidden = !tb.files.length && !(tb.analysis);
+  if (tb.files.length) {
+    const ul = el('ul', null, 'tbfiles');
+    tb.files.forEach((x, i) => {
+      const li = el('li'); if (tb.files.length > 1) li.append(el('span', '자료 ' + (i + 1), 'no'));
+      li.append(el('b', '📄 ' + x.name, 'nm'), el('span', fmtMB(x.size), 'hint'));
+      const b = el('button', '빼기', 'sbtn'); b.type = 'button'; b.disabled = busy; b.onclick = () => { if (!busy) removeTbFile(i); }; li.append(b);
+      ul.append(li);
+    });
+    info.append(ul);
+    const sum = el('div', null, 'tbsum'); sum.append(el('span', tb.files.length + '개 · 합계 ' + fmtMB(tbTotal()) + ' / 14MB · 이 화면에만 보관', 'hint'));
+    if (tb.files.length > 1) { const all = el('button', '모두 빼기', 'sbtn'); all.type = 'button'; all.disabled = busy; all.onclick = () => { if (!busy) clearTb(); }; sum.append(all); }
+    info.append(sum);
   } else if (tb.analysis) {
     info.append(el('span', '저장 파일에서 불러온 교과서 분석' + (tb.analysis.fileName ? ' (' + tb.analysis.fileName + ')' : '') + ' · PDF 원본은 없음', 'hint'));
   }
-  $('tbAnalyze').disabled = busy || !tb.data;
-  $('tbSendPdf').disabled = !tb.data; if (!tb.data) $('tbSendPdf').checked = false;
+  $('tbAnalyze').disabled = busy || !tb.files.length;
+  $('tbSendPdf').disabled = !tb.files.length; if (!tb.files.length) $('tbSendPdf').checked = false;
   const box = $('tbResult'); box.textContent = ''; box.hidden = !tb.analysis;
   const a = tb.analysis; if (!a) return;
   const head = el('div'); head.append(el('span', '✦ AI 교과서 분석', 'aimark'), el('span', ' 쪽 번호·정의 문장은 교과서와 대조', 'hint')); box.append(head);
@@ -1309,21 +1342,21 @@ function validateTb(a) {
   return p;
 }
 async function analyzeTextbook() {
-  if (busy || !tb.data) return; clearMsg();
+  if (busy || !tb.files.length) return; clearMsg();
   const key = keyOrStop(); if (!key) return;
   const f = readForm();
   const msg = ['[수업 정보]', '학교급·학년: ' + (f.school || '미선택') + (f.grade ? ' ' + f.grade + '학년' : ''), '과목: ' + (f.subject || '미선택'), '단원: ' + (f.unit || '미입력'),
     '성취기준: ' + (f.standard ? f.standard.replace(/\n/g, ' / ') : '미선택'), '',
-    '[교과서 분석]', '첨부한 교과서 PDF에서 위 단원·성취기준과 관련된 부분을 정리한다.',
-    '- scope: PDF가 다루는 단원명과 쪽 범위', '- definitions: 핵심 용어의 정의 문장을 PDF 그대로, page에 쪽 번호(예: "p.112")',
+    '[교과서 분석]', (tb.files.length > 1 ? '첨부한 교과서 PDF ' + tb.files.length + '개(파일마다 [자료 n] 표시)를 모두 보고' : '첨부한 교과서 PDF에서') + ' 위 단원·성취기준과 관련된 부분을 하나로 정리한다.',
+    '- scope: PDF가 다루는 단원명과 쪽 범위', '- definitions: 핵심 용어의 정의 문장을 PDF 그대로, page에 쪽 번호(예: "p.112"' + (tb.files.length > 1 ? ', 여러 파일이면 "자료 2 p.45"' : '') + ')',
     '- flow: 교과서가 개념을 전개하는 순서(도입 → 개념 → 예제 → 문제)', '- examples: 대표 예제·탐구 활동의 제목, 핵심(point), 쪽',
     '- cautions: 교과서가 쓰는 기호·용어 표기와 학생이 헷갈리기 쉬운 표현', '- alignment: 선택한 성취기준과 교과서 내용이 어떻게 이어지는지, 성취기준 밖 내용이 있으면 함께 적기'].join('\n');
   setBusy(true); showMsg('info', PV() + ' 교과서 PDF 분석 중 · 쪽 수에 따라 30초~2분');
   try {
-    const r = await callGemini(key, msg, TB_SCHEMA, false, [{ inlineData: { mimeType: 'application/pdf', data: tb.data } }], TB_SYSTEM);
+    const r = await callGemini(key, msg, TB_SCHEMA, false, tbParts(), TB_SYSTEM);
     const p = validateTb(r.obj);
     if (p.length) { const e = appError('invalid'); e.problems = p; throw e; }
-    tb.analysis = Object.assign(r.obj, { fileName: tb.name, at: Date.now() });
+    tb.analysis = Object.assign(r.obj, { fileName: tb.files.map(x => x.name).join(', '), fileCount: tb.files.length, at: Date.now() });
     const tx = $('textbook');
     if (!tx.value.trim() || tx.dataset.auto === '1') { tx.value = tb.analysis.definitions.map(d => d.term + ': ' + d.text + ' (' + d.page + ')').join('\n'); tx.dataset.auto = '1'; }
     $('tbText').open = true; $('tbUse').checked = true;
@@ -1333,11 +1366,11 @@ async function analyzeTextbook() {
   finally { setBusy(false); }
 }
 $('tbPick').onclick = () => { if (!busy) $('tbFile').click(); };
-$('tbFile').onchange = () => { const f = $('tbFile').files[0]; $('tbFile').value = ''; setTbFile(f); };
+$('tbFile').onchange = () => { const fs = Array.from($('tbFile').files); $('tbFile').value = ''; addTbFiles(fs); };
 const drop = $('tbDrop');
 ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
-drop.addEventListener('drop', e => { if (!busy && e.dataTransfer.files[0]) setTbFile(e.dataTransfer.files[0]); });
+drop.addEventListener('drop', e => { if (!busy && e.dataTransfer.files.length) addTbFiles(e.dataTransfer.files); });
 $('tbAnalyze').onclick = analyzeTextbook;
 $('textbook').addEventListener('input', () => { $('textbook').dataset.auto = ''; });
 ['tbUse', 'tbSendPdf'].forEach(id => $(id).addEventListener('change', renderSummary));
@@ -1353,7 +1386,7 @@ function progress(step) {
 function setBusy(on) {
   busy = on;
   document.querySelectorAll('#genBtn, #loadBtn, #resetBtn, .sbtn').forEach(b => { b.disabled = on; });
-  $('tbAnalyze').disabled = on || !tb.data;
+  $('tbAnalyze').disabled = on || !tb.files.length;
   $('wbGen').disabled = on || !(wbSel && wbSel.size);
   $('genBtn').firstChild.textContent = on ? '✦ ' + PV() + '가 작성 중…' : (lastResult ? '✦ ' + PV() + '로 다시 생성하기' : '✦ ' + PV() + '로 생성하기');
 }
@@ -1432,7 +1465,7 @@ function applyInput(inp) {
   $('useSearch').checked = inp.useSearch !== false;
   syncPicked(); $('standard').value = inp.standard || ''; $('unit').value = inp.unit || ''; $('levelTarget').value = inp.levelTarget || ''; renderLevelDesc();
   // 저장 파일에는 PDF 원본이 없고 분석 결과만 있다
-  tb.name = ''; tb.size = 0; tb.data = null;
+  tb.files = [];
   tb.analysis = isObj(inp.tbAnalysis) && !validateTb(inp.tbAnalysis).length ? inp.tbAnalysis : null;
   $('tbUse').checked = !!tb.analysis; renderTb(); renderSummary();
 }
