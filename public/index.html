@@ -335,6 +335,8 @@
   .wk-pts .pt { display:grid; grid-template-columns:minmax(110px, 24%) 1fr; gap:12px; padding:8px 2px; border-top:1px dashed #c9d8f3; }
   .wk-pts .pt:first-child { border-top:0; }
   .wk-pts .tm { font-weight:800; color:var(--blue-d); }
+  .wk-pts .pt > div, .wk-frow > * { min-width:0; overflow-wrap:anywhere; }
+  .wk-math.disp, .wk .katex-display { max-width:100%; overflow-x:auto; overflow-y:hidden; }
   .wk-kf { margin-top:10px; background:#fff; border:1px solid #d3def3; border-radius:6px; padding:8px 12px; display:flex; align-items:center; gap:12px; }
   .wk-kf .lb { flex:none; font-size:12px; font-weight:800; color:#fff; background:var(--orange); border-radius:4px; padding:1px 8px; }
   .wk-kf .wk-math.disp { flex:1; margin:0; }
@@ -1702,7 +1704,7 @@ function fillRich(e, text) {
   while ((m = re.exec(s))) {
     if (m.index > last) e.append(document.createTextNode(s.slice(last, m.index)));
     if (m[3] !== undefined) { const b = el('span', null, 'wk-blank'); if (m[3].trim()) b.append(el('i', m[3].trim())); e.append(b); }
-    else e.append(mathEl(m[1] || m[2], !!m[1]));
+    else e.append(mathOrText(m[1] || m[2], !!m[1]));
     last = re.lastIndex;
   }
   if (last < s.length) e.append(document.createTextNode(s.slice(last)));
@@ -1713,6 +1715,25 @@ function mathEl(tex, display) {
   try { if (!window.katex) throw new Error('no katex'); window.katex.render(tex, sp, { throwOnError: true, displayMode: display, strict: 'ignore', trust: false }); }
   catch (e) { sp.textContent = texToPlain(tex); sp.classList.add('plain'); }
   return sp;
+}
+// AI가 한글 문장을 $…$ 안에 넣으면(\text{…} 포함) KaTeX가 줄바꿈 없는 수식 글꼴로 그려 칸 밖으로 넘친다.
+// 한글이 든 수식 조각은 한글 부분을 일반 글자로 빼고, 남은 수식 부분만 KaTeX로 그린다.
+const HANGUL_RUN = /([가-힣ㄱ-ㅎㅏ-ㅣ][가-힣ㄱ-ㅎㅏ-ㅣ\s.,·:;!?()~'"“”‘’-]*)/;
+function mathOrText(tex, display) {
+  if (!/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(tex)) return mathEl(tex, display);
+  const t = String(tex).replace(/\\(?:text|textrm|mathrm|mbox|textbf|mathbf)\{([^{}]*)\}/g, '$1').replace(/\\[,;!:]|\\quad|\\qquad|~/g, ' ');
+  const frag = document.createDocumentFragment();
+  t.split(HANGUL_RUN).forEach((piece, i) => {
+    if (!piece) return;
+    if (i % 2 === 1) { frag.append(document.createTextNode(piece)); return; }
+    const core = piece.trim();
+    if (!core) { frag.append(document.createTextNode(piece)); return; }
+    const lead = piece.slice(0, piece.indexOf(core)), tail = piece.slice(piece.indexOf(core) + core.length);
+    if (lead) frag.append(document.createTextNode(lead));
+    frag.append(/[\\^_=<>+*/|{}]|[A-Za-z]|\d/.test(core) ? mathEl(core, false) : document.createTextNode(core));
+    if (tail) frag.append(document.createTextNode(tail));
+  });
+  return frag;
 }
 function rich(tag, text, cls) { return fillRich(el(tag, null, cls), text); }
 
@@ -1951,7 +1972,7 @@ function renderWk() {
     d.concept.points.forEach(p => { const r = el('div', null, 'pt'); r.append(rich('div', p.term, 'tm'), rich('div', p.explain, 'ex2')); dl.append(r); });
     if (d.concept.figure) { const row = el('div', null, 'wk-frow'); row.append(dl, figureEl(d.concept.figure, ++figNo)); cc.append(row); } else cc.append(dl);
   }
-  if (d.concept && d.concept.keyFormula) { const kf = el('div', null, 'wk-kf'); kf.append(el('span', '핵심 공식', 'lb'), mathEl(d.concept.keyFormula, true)); cc.append(kf); }
+  if (d.concept && d.concept.keyFormula) { const kf = el('div', null, 'wk-kf'); kf.append(el('span', '핵심 공식', 'lb'), mathOrText(d.concept.keyFormula, true)); cc.append(kf); }
   ws.append(cc);
   let no = 0;
   d.sections.forEach(s => {
