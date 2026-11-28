@@ -1,0 +1,2044 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수맥 설계 도우미</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<style>
+  /* ===== 글꼴: 본문 Pretendard · 제목 경기천년제목(설치돼 있으면 로컬, 없으면 웹 글꼴) · 오프라인이면 맑은 고딕 ===== */
+  @font-face { font-family:"SumaekTitle"; font-weight:700; font-display:swap;
+    src:local("경기천년제목 Bold"), local("경기천년제목Bold"), local("GyeonggiTitleB"), local("GyeonggiTitle-Bold"), local("경기천년제목 Medium"), local("GyeonggiTitleM"),
+        url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_one@1.0/GyeonggiTitleM.woff") format("woff"); }
+  :root {
+    --blue:#2f5fc4; --blue-d:#1d3f8f; --ink:#1c2433; --gray:#5b6472; --bg:#dfe8f8; --orange:#f28c38; --orange-d:#c8661a; --orange-l:#fde3cc;
+    --line:#c9d8f3; --line2:#b9cbee; --soft:#eef3fc; --pale:#f6f9ff; --bar:#eceff4; --th:#dbe6f6; --red:#d0342c; --ok:#1f8a5b;
+    /* v3 이름 호환 */
+    --navy:var(--blue-d); --navy2:var(--blue); --sky:var(--soft); --amber:var(--orange); --text:var(--ink); --muted:var(--gray); --tagbg:var(--soft); --ai1:var(--blue-d); --ai2:var(--blue);
+    --sans:"Pretendard Variable","Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+    --title:"SumaekTitle","Pretendard Variable","Pretendard","Malgun Gothic",sans-serif;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:var(--sans); color:var(--ink); line-height:1.65; word-break:keep-all; overflow-wrap:break-word; letter-spacing:-.01em;
+    background:radial-gradient(circle, rgba(255,255,255,.55) 1.2px, transparent 1.6px) 0 0/18px 18px, var(--bg); }
+  button { font:inherit; }
+  b, strong { font-weight:800; }
+  /* ===== 상단: 흰 머리띠 + 물결 테두리 ===== */
+  .top { background:#fff; position:relative; }
+  .top::after { content:""; position:absolute; left:0; right:0; bottom:-9px; height:9px; background:radial-gradient(circle at 10px 0, #fff 9px, transparent 9.6px) 0 0/20px 9px repeat-x; }
+  .topbar { max-width:1240px; margin:0 auto; padding:12px 20px 10px; display:flex; align-items:center; justify-content:space-between; gap:10px 16px; flex-wrap:wrap; }
+  .brand { display:flex; flex-direction:column; line-height:1.3; }
+  .brand .kicker { font-size:12.5px; font-weight:700; color:var(--blue-d); letter-spacing:-.02em; }
+  .brand .kicker em { font-style:normal; color:var(--orange); }
+  .brand b { font-family:var(--title); font-weight:700; font-size:22px; color:var(--blue); letter-spacing:-.02em; }
+  .org { display:inline-flex; align-items:center; gap:7px; background:var(--soft); border:1.5px solid var(--line); border-radius:999px; padding:4px 14px; font-size:12.5px; font-weight:700; color:var(--blue-d); }
+  .org i { width:8px; height:8px; border-radius:50%; background:var(--orange); box-shadow:0 0 0 3px var(--orange-l); }
+  .tright { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .aipill { display:flex; align-items:center; gap:8px; background:#fff; color:var(--ink); border:1.5px solid var(--line); border-radius:999px; padding:4px 5px 4px 12px; font-size:13px; font-weight:700; }
+  .dot { width:9px; height:9px; border-radius:50%; background:#e5534b; box-shadow:0 0 0 3px rgba(229,83,75,.2); }
+  .dot.on { background:#2fb67c; box-shadow:0 0 0 3px rgba(47,182,124,.22); }
+  .aipill button { background:var(--blue); color:#fff; border:0; border-radius:999px; padding:3px 12px; cursor:pointer; font-size:12px; font-weight:700; }
+  /* ===== 첫 화면 ===== */
+  .hero { color:var(--ink); }
+  .heroin { max-width:1240px; margin:0 auto; padding:30px 20px 30px; display:grid; grid-template-columns:1fr 1.12fr; gap:26px; align-items:center; }
+  .hero .eyebrow { font-size:14px; font-weight:800; color:var(--blue-d); margin-bottom:4px; }
+  .hero .eyebrow em { font-style:normal; color:var(--orange); }
+  .hero h1 { margin:0 0 10px; font-family:var(--title); font-weight:700; font-size:32px; color:var(--blue); letter-spacing:-.03em; line-height:1.3; }
+  .hero h1 b { color:var(--blue-d); }
+  .hero p { margin:0; color:#2b3442; font-size:15px; font-weight:500; }
+  .flow { display:flex; align-items:stretch; gap:8px; }
+  .flow .st { flex:1; min-width:0; background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:12px 11px 11px; font-size:13px; color:var(--gray); position:relative; }
+  .flow .st b { display:block; font-family:var(--title); font-weight:700; font-size:15px; color:var(--blue-d); margin-bottom:5px; }
+  .flow .st span { display:block; font-size:13.5px; font-weight:500; color:#2b3442; line-height:1.5; letter-spacing:-.02em; }
+  .flow .st span::before { content:""; display:inline-block; width:4px; height:4px; border-radius:50%; background:var(--blue); margin:0 6px 3px 0; vertical-align:middle; }
+  .flow .st.ai span::before { background:var(--orange); }
+  .flow .st.ai { background:#fff8f1; border-color:var(--orange); box-shadow:0 6px 16px rgba(242,140,56,.18); }
+  .flow .st.ai b { color:var(--orange-d); }
+  .flow .ar { align-self:center; color:var(--blue); font-size:12px; }
+  /* ===== 키 연결 ===== */
+  .keycard { max-width:1240px; margin:0 auto 6px; padding:0 20px; position:relative; }
+  .keybox { background:#fff; border:2px solid var(--blue); border-radius:18px; padding:16px 18px; box-shadow:0 8px 22px rgba(29,63,143,.12); }
+  .keybox h2 { margin:0 0 4px; font-family:var(--title); font-weight:700; font-size:18px; color:var(--blue-d); }
+  .keyrow { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .keyrow input { flex:1 1 280px; }
+  .provrow { display:flex; gap:10px 14px; flex-wrap:wrap; align-items:center; margin-top:10px; }
+  .provrow .lbl { font-size:13px; font-weight:800; color:var(--blue-d); }
+  .provrow .seg { display:inline-flex; }
+  .provrow input#modelInput { flex:0 1 240px; min-width:160px; }
+  .keyhelp a { color:var(--blue); font-weight:700; }
+  /* ===== 본문 ===== */
+  main { max-width:1240px; margin:0 auto; padding:14px 20px 48px; }
+  .work { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:20px; align-items:start; }
+  .panel { background:#fff; border:2px solid var(--line2); border-radius:22px; padding:20px 22px 18px; margin-bottom:18px; }
+  .ph { display:flex; align-items:center; gap:10px; margin:0 0 14px; flex-wrap:wrap; }
+  .ph .num { width:30px; height:30px; border-radius:7px; background:var(--blue); color:#fff; display:grid; place-items:center; font-family:var(--title); font-weight:700; font-size:16px; flex:none; }
+  .ph h2 { margin:0; font-family:var(--title); font-weight:700; font-size:19px; color:var(--ink); background:var(--bar); padding:3px 16px; border-radius:3px; letter-spacing:-.02em; }
+  /* 안내서의 '꼭지 표' 모양: 흰 상자 + 왼쪽 위 파란 삼각형 + 그림자 */
+  .ptag { margin-left:auto; position:relative; background:#fff; color:var(--ink); border:1px solid #8f9bb0; box-shadow:3px 3px 0 #cfd6e2; padding:3px 14px 3px 18px; font-weight:800; font-size:12.5px; white-space:nowrap; }
+  .ptag::before { content:""; position:absolute; left:-1px; top:-1px; border-top:13px solid var(--blue); border-right:13px solid transparent; }
+  .band { margin-top:16px; background:var(--pale); border:1px solid var(--line); border-left:5px solid var(--blue); border-radius:8px; padding:9px 14px; font-size:13.5px; font-weight:700; color:var(--ink); display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .band .bt { background:var(--blue); color:#fff; border-radius:999px; padding:1px 12px; font-size:12px; font-weight:800; flex:none; }
+  .band em { color:var(--orange-d); font-style:normal; font-weight:800; }
+  .ph .hint { margin-left:auto; }
+  label, .lab { display:block; font-weight:800; margin:12px 0 5px; font-size:14px; }
+  .req::after { content:" *"; color:var(--red); }
+  .hint { font-size:12.5px; color:var(--gray); font-weight:400; }
+  input, select, textarea { width:100%; font:inherit; font-size:15px; padding:9px 12px; border:1.5px solid #c6d1e4; border-radius:9px; background:#fff; color:var(--ink); }
+  input:focus, select:focus, textarea:focus { outline:3px solid #cddcf7; border-color:var(--blue); }
+  textarea { min-height:68px; resize:vertical; }
+  .row3 { display:grid; grid-template-columns:repeat(3,1fr); gap:0 12px; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+  .err { color:var(--red); font-size:12.5px; min-height:1em; }
+  .invalid { border-color:var(--red) !important; background:#fff6f6; }
+  .seg { display:inline-flex; background:var(--soft); border:1.5px solid var(--line); border-radius:10px; padding:3px; gap:3px; flex-wrap:wrap; }
+  .seg button { border:0; background:transparent; padding:6px 14px; border-radius:7px; cursor:pointer; color:var(--gray); font-weight:700; }
+  .seg button[aria-pressed="true"] { background:var(--blue); color:#fff; box-shadow:0 2px 6px rgba(47,95,196,.3); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { border:1.5px solid #c6d1e4; background:#fff; border-radius:999px; padding:4px 13px; cursor:pointer; font-size:13.5px; color:var(--ink); font-weight:700; }
+  .chip[aria-pressed="true"] { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .stdlist { display:grid; gap:6px; margin-top:10px; max-height:360px; overflow:auto; padding-right:4px; }
+  .std { display:flex; gap:10px; align-items:flex-start; border:1.5px solid #dde5f2; border-radius:10px; padding:9px 11px; cursor:pointer; background:#fff; margin:0; font-weight:400; font-size:14.5px; }
+  .std:hover { border-color:#9db8f0; }
+  .std input { width:auto; margin-top:4px; flex:none; accent-color:var(--blue); }
+  .std.on { border-color:var(--blue); background:var(--soft); }
+  .code { display:inline-block; font-size:12px; font-weight:800; color:var(--blue-d); background:#e3ebfa; border-radius:5px; padding:1px 7px; margin-right:6px; white-space:nowrap; }
+  .lvtag { font-size:11px; color:var(--ok); border:1px solid #9ed8b8; border-radius:5px; padding:0 5px; margin-left:4px; white-space:nowrap; }
+  .picked { margin-top:10px; padding:10px 12px; background:var(--soft); border-radius:10px; font-size:13.5px; }
+  .picked .none { color:var(--gray); }
+  .lvbox { margin-top:8px; border-left:3px solid var(--ok); padding:6px 10px; background:#f2fbf6; border-radius:0 8px 8px 0; font-size:13.5px; }
+  details.more summary { cursor:pointer; color:var(--blue-d); font-weight:800; margin-top:12px; }
+  /* ===== 교과서 PDF ===== */
+  .drop { border:2px dashed #a9c0ea; border-radius:14px; padding:18px; text-align:center; background:var(--pale); }
+  .drop.over { background:var(--soft); border-color:var(--blue); }
+  .gen.small { width:auto; font-size:15px; padding:10px 18px; margin-top:0; border-bottom-width:3px; }
+  .tbres { margin-top:12px; border:1.5px solid var(--line); border-radius:14px; padding:12px 16px; background:var(--pale); font-size:14px; }
+  .tbres h4 { margin:10px 0 4px; font-size:14.5px; color:var(--blue-d); }
+  .tbres ul, .tbres ol { margin:2px 0; padding-left:20px; }
+  .pg { font-size:12px; color:var(--gray); margin-left:4px; }
+  /* ===== AI 생성 패널 ===== */
+  aside { position:sticky; top:12px; align-self:start; z-index:2; }
+  .aipanel { background:#fff; border-radius:22px; border:2px solid var(--line2); overflow:hidden; box-shadow:0 10px 28px rgba(29,63,143,.12); }
+  .aihead { color:#fff; padding:15px 18px 22px;
+    background:radial-gradient(circle at 10px 100%, #fff 8px, transparent 8.6px) 0 100%/20px 9px repeat-x, linear-gradient(135deg,var(--blue),var(--blue-d)); }
+  .aihead h2 { margin:0; font-family:var(--title); font-weight:700; font-size:19px; }
+  .aihead h2 .star { color:#ffc48f; }
+  .aihead p { margin:4px 0 0; font-size:12.5px; opacity:.92; }
+  .aibody { padding:8px 18px 16px; }
+  .sumrow { display:flex; gap:8px; font-size:13.5px; padding:5px 0; border-bottom:1px dashed var(--line); }
+  .sumrow span:first-child { color:var(--gray); width:62px; flex:none; font-weight:700; }
+  .sumrow span:last-child { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .toggle { display:flex; gap:10px; align-items:flex-start; margin:12px 0 4px; padding:10px 12px; border:1.5px solid var(--line); border-radius:12px; background:var(--pale); cursor:pointer; font-weight:400; }
+  .toggle input { width:auto; margin-top:4px; flex:none; accent-color:var(--blue); }
+  .gen { width:100%; margin-top:12px; border:0; border-radius:12px; padding:14px 14px 12px; cursor:pointer; color:#fff; font-family:var(--title); font-weight:700; font-size:18px;
+    background:linear-gradient(135deg,var(--blue),var(--blue-d)); box-shadow:0 8px 18px rgba(29,63,143,.28); border-bottom:4px solid var(--orange); letter-spacing:-.02em; }
+  .gen small { display:block; font-family:var(--sans); font-size:12px; font-weight:400; opacity:.9; margin-top:2px; }
+  .gen:hover { filter:brightness(1.06); }
+  .gen:disabled { cursor:wait; filter:saturate(.55) brightness(.95); }
+  .sub { display:flex; gap:6px; margin-top:8px; }
+  .sbtn { background:#fff; color:var(--blue); border:1.5px solid var(--blue); border-radius:6px; padding:4px 11px; cursor:pointer; font-size:13px; font-weight:700; }
+  .sbtn:hover { background:var(--soft); }
+  .sbtn.fill { background:var(--blue); color:#fff; }
+  .sbtn:disabled { opacity:.5; cursor:wait; }
+  .sub .sbtn { flex:1; padding:7px; }
+  .progress { margin-top:12px; display:none; }
+  .progress.show { display:block; }
+  .pstep { display:flex; gap:8px; align-items:center; font-size:13.5px; color:var(--gray); padding:3px 0; }
+  .pstep i { width:16px; height:16px; border-radius:50%; border:2px solid #c6d1e4; flex:none; }
+  .pstep.now { color:var(--blue-d); font-weight:800; }
+  .pstep.now i { border-color:var(--blue); border-top-color:transparent; animation:spin .8s linear infinite; }
+  .pstep.done { color:var(--ok); }
+  .pstep.done i { border-color:var(--ok); background:var(--ok); }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #msg, #wbMsg { margin-top:12px; padding:10px 12px; border-radius:10px; display:none; white-space:pre-line; font-size:13.5px; }
+  #msg.show, #wbMsg.show { display:block; }
+  #msg.info, #wbMsg.info { background:var(--soft); color:var(--blue-d); }
+  #msg.error, #wbMsg.error { background:#fff1f1; color:#8a1a14; border:1px solid #f1b8b4; }
+  #msg.ok, #wbMsg.ok { background:#eefaf3; color:#14532d; }
+  .privacy { font-size:12px; color:var(--gray); margin-top:10px; }
+  /* ===== 결과 ===== */
+  #resultPanel { position:relative; z-index:1; }
+  .reshead { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+  .reshead h2 { margin:0; font-family:var(--title); font-weight:700; font-size:23px; color:var(--blue); }
+  .meta { font-size:12.5px; color:var(--gray); }
+  .aimark { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:#fff; background:var(--blue); border-radius:999px; padding:2px 11px; }
+  .toolbar { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .notice { background:#fff8f1; border:1px solid #f6c89f; border-radius:10px; padding:9px 12px; font-size:13.5px; margin:12px 0; }
+  .summary { background:var(--pale); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin-bottom:12px; white-space:pre-line; font-size:14px; }
+  .sources { border:1px solid var(--line); background:var(--pale); border-radius:10px; padding:10px 14px; margin-bottom:12px; font-size:13.5px; }
+  .sources ol { margin:6px 0 0; padding-left:20px; }
+  .sources a { color:var(--blue); overflow-wrap:anywhere; }
+  .sources iframe { width:100%; border:0; height:64px; margin-top:6px; }
+  .cards { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; }
+  .card { background:#fff; border:1.5px solid var(--line); border-top:5px solid var(--blue); border-radius:16px; padding:14px 18px; min-width:0; }
+  #card-approach, #card-worksheet { grid-column:1 / -1; }
+  #card-history { border-top-color:#b06a2c; } #card-gap { border-top-color:#4b5ba6; } #card-approach { border-top-color:var(--blue); }
+  #card-reallife { border-top-color:var(--ok); } #card-questions { border-top-color:var(--orange); } #card-worksheet { border-top-color:#7c8698; }
+  .cardhead { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  .card h3 { margin:0; font-family:var(--title); font-weight:700; color:var(--ink); font-size:18px; }
+  .card h4 { margin:10px 0 3px; font-size:14.5px; color:var(--blue-d); }
+  .card p { margin:3px 0; white-space:pre-line; font-size:14.5px; }
+  .card p strong { color:var(--blue-d); }
+  .card ul, .card ol { margin:4px 0; padding-left:22px; font-size:14.5px; }
+  table.steps { width:100%; border-collapse:collapse; font-size:13.5px; border-top:2px solid var(--ink); }
+  table.steps th, table.steps td { border:1px solid #c3cddd; padding:6px 8px; vertical-align:top; text-align:left; }
+  table.steps th { background:var(--th); color:var(--blue-d); text-align:center; font-weight:800; }
+  table.steps td:first-child { font-weight:800; white-space:nowrap; color:var(--blue-d); }
+  table.steps td:last-child { white-space:nowrap; text-align:right; }
+  .tag { display:inline-block; font-size:12px; padding:1px 9px; border-radius:10px; background:var(--soft); color:var(--blue-d); margin-left:6px; font-weight:700; font-family:var(--sans); }
+  .badge { display:inline-block; font-size:12px; font-weight:800; padding:1px 7px; border-radius:4px; margin-right:6px; white-space:nowrap; }
+  .b-verify { background:#fde9e8; color:var(--red); border:1px solid #f1b8b4; }
+  .b-scope { background:#fff1e3; color:#8a4a0a; border:1px solid #f6c89f; }
+  .b-review { background:var(--soft); color:var(--blue-d); border:1px solid var(--line2); }
+  .checks { margin-top:10px; padding:8px 12px; background:#fbfcfe; border:1px dashed #c3cddd; border-radius:8px; }
+  .checks ul { padding-left:18px; } .checks li { margin:3px 0; font-size:13.5px; }
+  .checks .why { color:var(--gray); font-size:12.5px; }
+  .review { margin:6px 0; font-size:13.5px; }
+  .tabs { display:flex; gap:6px; margin:8px 0; flex-wrap:wrap; }
+  .tabs button[aria-pressed="true"] { background:var(--blue); color:#fff; }
+  .space { border:1px solid #c3cddd; border-radius:6px; min-height:70px; margin:4px 0 10px; padding:6px 8px; color:var(--gray); font-size:13px; }
+  .accept { color:#14532d; }
+  /* ===== ⑥ 카드: 맥락 연결 탐구 활동지 초안 ===== */
+  .ws { border:1.5px solid var(--line); border-radius:14px; overflow:hidden; background:#fff; }
+  .ws-top { background:var(--soft); color:var(--ink); padding:14px 18px; border-bottom:2px solid var(--blue); }
+  .ws-title { font-family:var(--title); font-weight:700; font-size:20px; line-height:1.35; color:var(--blue-d); }
+  .ws-obj { font-size:13px; color:var(--gray); margin-top:4px; }
+  .ws-lab { display:inline-block; font-size:12px; font-weight:800; color:#fff; background:var(--blue); border-radius:3px; padding:1px 10px; margin-bottom:4px; }
+  .ws-ctx { padding:12px 18px 4px; }
+  .ws-ctx p { font-size:14.5px; margin:2px 0; }
+  .ws-bq { margin:8px 18px; padding:10px 14px; border-left:5px solid var(--orange); background:#fff8f1; border-radius:0 10px 10px 0; font-size:15.5px; font-weight:800; }
+  .ws-bq .ws-lab { background:var(--orange); }
+  .ws-tasks { display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:8px 18px 4px; }
+  .ws-task { border:1.5px solid var(--line); border-radius:12px; padding:10px 12px; background:var(--pale); display:flex; flex-direction:column; }
+  .ws-tags { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:6px; }
+  .ws-no { font-size:12px; font-weight:800; color:#fff; background:var(--blue); border-radius:6px; padding:1px 8px; }
+  .ws-phase { font-size:12px; color:#0e7490; background:#e0f4f8; border-radius:6px; padding:1px 8px; }
+  .ws-kind { font-size:12px; color:#6d28d9; background:#efe8fd; border-radius:6px; padding:1px 8px; }
+  .ws-prompt { font-weight:800; font-size:14.5px; }
+  .ws-hint { font-size:13px; color:#475569; margin-top:6px; padding:5px 8px; background:#fff; border-radius:8px; }
+  .ws-mode { font-size:12.5px; color:var(--gray); margin-top:4px; }
+  .ws-task .space { flex:1; min-height:110px; margin-top:8px; background:#fff; }
+  .ws-map { padding:10px 18px 4px; }
+  .ws-maprow { display:flex; align-items:stretch; gap:6px; }
+  .ws-node { flex:1; border:1.5px dashed #9db8f0; border-radius:10px; padding:8px 10px; font-size:13.5px; background:var(--pale); }
+  .ws-node b { display:block; color:var(--blue-d); font-size:12.5px; }
+  .ws-arrow { align-self:center; color:var(--blue); font-weight:800; }
+  .ws-ref { padding:10px 18px 14px; font-size:14px; }
+  .ws-line { border-bottom:1px solid #c3cddd; height:30px; }
+  .ws-teacher { margin:0 18px 14px; padding:10px 12px; border:1px solid #9ed8b8; background:#f2fbf6; border-radius:10px; }
+  .skel { height:120px; border-radius:16px; background:linear-gradient(90deg,#e8eef9 25%,#f5f8fd 50%,#e8eef9 75%); background-size:200% 100%; animation:sh 1.2s infinite; }
+  @keyframes sh { to { background-position:-200% 0; } }
+  .printonly { display:none; }
+
+  /* ===== ④ 활동지 구성: 분석 요소 고르기 ===== */
+  .wbuild { margin-top:22px; border-top:2px dashed var(--line2); padding-top:20px; }
+  .wbintro { font-size:14px; color:#3d4757; margin:-4px 0 10px; }
+  .wbgroups { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; }
+  .wbg { border:1.5px solid var(--line); border-radius:14px; background:var(--pale); padding:10px 12px; min-width:0; }
+  .wbg-h { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
+  .wbg-h b { font-family:var(--title); font-weight:700; font-size:15px; color:var(--blue-d); }
+  .wbg-h .sbtn { font-size:12px; padding:2px 9px; }
+  .wbi { display:flex; gap:9px; align-items:flex-start; margin:4px 0; padding:7px 9px; border:1.5px solid #dde5f2; border-radius:9px; background:#fff; cursor:pointer; font-weight:400; font-size:13.5px; line-height:1.5; }
+  .wbi:hover { border-color:#9db8f0; }
+  .wbi.on { border-color:var(--blue); background:#f2f6ff; }
+  .wbi input { width:auto; margin-top:3px; flex:none; accent-color:var(--blue); }
+  .wbi .lb { display:inline-block; font-size:11.5px; font-weight:800; color:var(--blue-d); background:#e3ebfa; border-radius:4px; padding:0 6px; margin-right:5px; white-space:nowrap; }
+  .wbi .tx { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .wbopts { display:grid; grid-template-columns:repeat(3, auto) 1fr; gap:10px 18px; align-items:end; margin-top:14px; padding:12px 14px; border-radius:12px; background:var(--soft); border:1px solid var(--line); }
+  .wbopts .lab { margin:0 0 5px; font-size:13px; }
+  .wbopts textarea { min-height:42px; font-size:14px; }
+  .wbbar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  .wbbar .gen { width:auto; margin:0; padding:12px 24px 10px; font-size:17px; }
+  .wbcount { font-size:13.5px; font-weight:800; color:var(--blue-d); }
+  .wbcount em { font-style:normal; color:var(--orange-d); }
+  #wkOut { margin-top:18px; }
+  .wk-tools { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .wk-tools .sp { flex:1; }
+
+  /* ===== 완성 활동지: '프레이밍 광고 실험실' 양식 × 가이드북 색 ===== */
+  .wk { background:#fff; max-width:820px; margin:0 auto; padding:34px 40px 30px; border-radius:6px; box-shadow:0 2px 0 var(--line), 0 12px 30px rgba(29,63,143,.14); font-size:14.5px; color:#111; line-height:1.75;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .wk-id { text-align:right; font-size:13px; letter-spacing:.02em; white-space:pre; margin-bottom:2px; }
+  .wk-head { display:grid; grid-template-columns:1fr 128px; border:1.5px solid #111; }
+  .wk-head .l { background:#e6eefc; text-align:center; padding:8px 12px 7px; }
+  .wk-head .t { font-family:var(--title); font-weight:700; font-size:23px; letter-spacing:-.02em; color:var(--blue-d); line-height:1.3; }
+  .wk-head .s { font-weight:800; font-size:14.5px; margin-top:2px; }
+  .wk-head .r { border-left:1.5px solid #111; display:grid; place-content:center; text-align:center; font-weight:800; font-size:15px; line-height:1.45; }
+  .wk-head .r small { display:block; font-size:12.5px; color:var(--blue-d); }
+  .wk-head .r.teacher small { color:var(--red); }
+  .wk-obj { margin:8px 0 0; font-size:13.5px; padding:5px 12px; border:1px solid var(--line2); border-radius:4px; background:var(--pale); }
+  .wk-obj b { color:var(--blue-d); margin-right:6px; }
+  /* 꼭지별 색 묶음: --c 진한 색 · --cl 연한 바탕 · --cm 중간(테두리) · --cd 글자 */
+  .wk-sec { margin-top:34px; --c:#2f5fc4; --cl:#eef3fc; --cm:#b9cdee; --cd:#1d3f8f; border-left:4px solid var(--cm); padding:0 0 4px 16px; }
+  .wk-sec.t-motive { --c:#e0702a; --cl:#fff3e8; --cm:#f5c39b; --cd:#a24d12; }
+  .wk-sec.t-concept { --c:#2f5fc4; --cl:#eef3fc; --cm:#b9cdee; --cd:#1d3f8f; }
+  .wk-sec.t-link { --c:#6a4fc4; --cl:#f3effd; --cm:#cdbff2; --cd:#47308f; }
+  .wk-sec.t-extend { --c:#1f8a5b; --cl:#eaf7f0; --cm:#a6dbc1; --cd:#14603f; }
+  .wk-sec.t-wrap { --c:#4b5565; --cl:#f1f3f6; --cm:#c9d0da; --cd:#2b3442; }
+  .wk-sh { display:flex; align-items:stretch; gap:8px; border-bottom:2px solid var(--c); padding-bottom:0; margin-left:-20px; }
+  .wk-sh .tg { background:var(--c); color:#fff; font-weight:800; font-size:14px; padding:1px 16px; display:flex; align-items:center; }
+  .wk-sh .hd { font-family:var(--title); font-weight:700; font-size:17px; padding:1px 0; color:var(--cd); }
+  .wk-q { margin-top:22px; break-inside:avoid; }
+  .wk-qt { font-weight:800; font-size:15px; padding-left:2em; position:relative; white-space:pre-wrap; }
+  .wk-no { position:absolute; left:0; top:.12em; width:1.55em; height:1.55em; border-radius:50%; background:var(--c); color:#fff; font-size:.86em; font-weight:800; text-align:center; line-height:1.55em; }
+  .wk-src { display:none; }
+  .wk.teacher .wk-src { display:inline-block; font-size:11px; font-weight:800; color:var(--orange-d); background:#fff3e7; border:1px solid #f6c89f; border-radius:4px; padding:0 6px; margin-left:6px; text-indent:0; vertical-align:2px; }
+  .wk-mat { margin-top:9px; line-height:1.85; background:var(--cl); border-top:1px solid var(--cm); border-bottom:1px solid var(--cm); border-left:3px solid var(--c); padding:6px 12px; font-size:14px; font-weight:700; white-space:pre-wrap; }
+  table.wk-t { width:100%; border-collapse:collapse; margin-top:9px; border-top:1.5px solid #111; border-bottom:1.5px solid #111; font-size:14px; table-layout:fixed; }
+  table.wk-t th { background:var(--cl); color:var(--cd); font-weight:800; text-align:center; padding:6px 8px; border:1px solid #7d889c; border-top:0; }
+  table.wk-t td { border:1px solid #7d889c; padding:8px 10px; vertical-align:middle; white-space:pre-line; }
+  table.wk-t tr:last-child td { border-bottom:0; }
+  table.wk-t th:first-child, table.wk-t td:first-child { border-left:0; }
+  table.wk-t th:last-child, table.wk-t td:last-child { border-right:0; }
+  table.wk-t td.wl { text-align:center; font-weight:800; width:22%; background:var(--cl); color:var(--cd); }
+  table.wk-t td.blank { height:calc(var(--h, 2) * 32px); }
+  .wk-choices { display:flex; flex-wrap:wrap; gap:4px 18px; margin:8px 0 0 2em; font-size:14px; }
+  .wk-box { display:inline-block; width:13px; height:13px; border:1.5px solid #111; margin-right:5px; vertical-align:-2px; background:#fff; }
+  .wk-hint { margin:9px 0 0 2em; font-size:12.8px; color:#4b5565; }
+  .wk-hint b { color:var(--c); font-size:11.5px; border:1px solid var(--c); border-radius:3px; padding:0 5px; margin-right:6px; }
+  .wk-ans { display:none; }
+  .wk.teacher .wk-ans { display:block; margin:6px 0 0 2em; padding:5px 10px; border-left:3px solid var(--red); background:#fff6f5; font-size:13.3px; color:#9b1c14; white-space:pre-line; }
+  .wk.teacher .wk-ans .lf { display:block; color:#3d4757; margin-top:2px; }
+  .wk.teacher .wk-ans .lf b { color:var(--blue-d); }
+  .wk-chk { margin-top:34px; border:1.5px solid #111; padding:10px 14px; break-inside:avoid; }
+  .wk-chk .h { font-weight:800; font-size:14px; margin-bottom:3px; }
+  .wk-chk .h span { color:var(--blue-d); }
+  .wk-chk div.i { font-size:13.5px; margin:2px 0; }
+  .wk-ref { margin-top:20px; font-size:14px; break-inside:avoid; }
+  .wk-ref b { color:var(--blue-d); }
+  .wk-ref .ln { border-bottom:1px dashed #9fb3d9; height:34px; }
+  .wk-tnote { display:none; }
+  .wk.teacher .wk-tnote { display:block; margin-top:16px; padding:10px 14px; border:1.5px solid #f1b8b4; border-radius:6px; background:#fffafa; font-size:13.5px; break-inside:avoid; }
+  .wk-tnote h4 { margin:0 0 4px; font-size:14px; color:var(--red); }
+  .wk-tnote ul { margin:2px 0 8px; padding-left:18px; }
+  .wk-foot { margin-top:18px; padding-top:6px; border-top:1px solid #c3cddd; font-size:11.5px; color:var(--gray); display:flex; justify-content:space-between; gap:10px; }
+  .wk-foot em { font-style:normal; color:var(--orange-d); font-weight:700; }
+  /* 학생이 쓰는 칸: 연한 바탕 + 가는 줄(공책처럼) → 입력 칸임을 바로 알아보게 */
+  table.wk-t td.blank { background-color:#f7faff; background-image:repeating-linear-gradient(to bottom, transparent 0, transparent 31px, #dbe5f6 31px, #dbe5f6 32px); background-position:0 4px; box-shadow:inset 3px 0 0 var(--cm, #b9cdee); }
+  table.wk-t td.exm { color:#2a8be0; font-weight:600; }
+  .wk-blank { display:inline-block; min-width:78px; height:1.6em; margin:0 4px; vertical-align:-.45em; background:var(--cl, #f2f7ff); border:1.5px dashed var(--c, #8fb2ea); border-radius:5px; text-align:center; line-height:1.5em; }
+  .wk-blank i { font-style:normal; font-size:12px; font-weight:800; color:var(--c, var(--blue)); }
+  .wk-math .katex { font-size:1.06em; }
+  .wk-math.disp { display:block; text-align:center; margin:4px 0; }
+  .wk-math.plain { font-family:"Cambria Math","Times New Roman",serif; font-style:italic; }
+  .wk-qt .wk-math, .wk-qt .katex { font-weight:400; }
+  /* 개념 정리 */
+  .wk-concept { margin-top:22px; border:1.5px solid var(--line2); border-radius:10px; background:#f8fbff; padding:14px 18px 12px; break-inside:avoid; }
+  .wk-ch { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .wk-ch .tg { background:var(--blue); color:#fff; font-weight:800; font-size:13.5px; border-radius:999px; padding:2px 14px; }
+  .wk-ch .hd { font-family:var(--title); font-weight:700; font-size:17px; color:var(--blue-d); }
+  .wk-std { font-size:13px; background:#fff; border:1px solid #d3def3; border-radius:6px; padding:7px 12px; margin-bottom:10px; color:#2b3442; }
+  .wk-std b { display:block; font-size:12px; color:var(--blue-d); margin-bottom:2px; }
+  .wk-std .cd { font-weight:800; color:var(--blue-d); }
+  .wk-pts .pt { display:grid; grid-template-columns:minmax(110px, 24%) 1fr; gap:12px; padding:8px 2px; border-top:1px dashed #c9d8f3; }
+  .wk-pts .pt:first-child { border-top:0; }
+  .wk-pts .tm { font-weight:800; color:var(--blue-d); }
+  .wk-kf { margin-top:10px; background:#fff; border:1px solid #d3def3; border-radius:6px; padding:8px 12px; display:flex; align-items:center; gap:12px; }
+  .wk-kf .lb { flex:none; font-size:12px; font-weight:800; color:#fff; background:var(--orange); border-radius:4px; padding:1px 8px; }
+  .wk-kf .wk-math.disp { flex:1; margin:0; }
+  /* 그림 · 아이콘 */
+  .wk-frow { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px; align-items:center; margin-top:9px; }
+  .wk-frow > .wk-mat { margin-top:0; }
+  .wk-fig { margin:10px auto 0; text-align:center; max-width:360px; break-inside:avoid; }
+  .wk-frow .wk-fig { margin:0; }
+  .wk-concept .wk-frow { align-items:start; }
+  .wk-fig > svg { display:block; margin:0 auto; max-width:100%; height:auto; background:#fff; border:1px solid #d3def3; border-radius:8px; }
+  .wk-fig foreignObject div { white-space:nowrap; font-size:15px; font-weight:700; line-height:1.2; }
+  .wk-fig foreignObject div > * { background:rgba(255,255,255,.85); border-radius:3px; padding:0 2px; }
+  .wk-fig figcaption { font-size:12px; color:#4b5565; margin-top:5px; }
+  .wk-fig figcaption b { color:var(--blue-d); }
+  .wk-ic { flex:none; margin-right:6px; vertical-align:-3px; }
+  .wk-sh .tg, .wk-ch .tg { display:inline-flex; align-items:center; }
+  /* ===== 휴대전화 ===== */
+  @media (max-width:980px) {
+    .heroin { grid-template-columns:1fr; }
+    .work { grid-template-columns:1fr; }
+    aside { position:static; }
+    .cards, .wbgroups { grid-template-columns:1fr; }
+    .wbopts { grid-template-columns:1fr 1fr; }
+    .wbopts > div:last-child { grid-column:1 / -1; }
+  }
+  @media (max-width:640px) {
+    .hero h1 { font-size:24px; }
+    .brand b { font-size:19px; }
+    .flow { flex-direction:column; } .flow .ar { display:none; }
+    .row3, .row2 { grid-template-columns:1fr; }
+    main, .heroin, .topbar, .keycard { padding-left:12px; padding-right:12px; }
+    .panel { padding:16px 14px; border-radius:18px; }
+    .ptag { margin-left:0; }
+    .ws-tasks { grid-template-columns:1fr; } .ws-maprow { flex-direction:column; } .ws-arrow { transform:rotate(90deg); }
+    table.steps, table.steps tbody, table.steps tr, table.steps td { display:block; width:100%; }
+    table.steps tr:first-child { display:none; }
+    table.steps tr { border:1px solid var(--line); border-radius:8px; margin-bottom:8px; padding:4px 0; }
+    table.steps td { border:0; padding:2px 10px; text-align:left !important; white-space:normal !important; }
+    table.steps td::before { content:attr(data-label) " · "; color:var(--gray); font-weight:400; font-size:12.5px; }
+    input, select, textarea { font-size:16px; }
+    .wbopts { grid-template-columns:1fr; }
+    .wk { padding:18px 12px; font-size:14px; }
+    .wk-id { white-space:normal; text-align:left; }
+    .wk-head { grid-template-columns:1fr 84px; }
+    .wk-head .t { font-size:18px; }
+    table.wk-t { font-size:12.5px; }
+    table.wk-t td.wl { width:32%; }
+    .wk-pts .pt { grid-template-columns:1fr; gap:2px; }
+    .wk-frow { grid-template-columns:1fr; }
+  }
+  /* ===== 인쇄 (A4 · 키와 버튼 제외) ===== */
+  @page { size:A4; margin:12mm 12mm; }
+  @media print {
+    body { background:#fff; color:#000; font-size:11pt; }
+    .top, .hero, .keycard, aside, #inputCol, .toolbar, .tabs, .sbtn, .sources iframe, .wbuild > :not(#wkOut), .wk-tools { display:none !important; }
+    main, .work { display:block; max-width:none; padding:0; }
+    .panel { border:0; padding:0; margin:0; }
+    .printonly { display:block; font-size:9pt; color:#333; margin-bottom:6px; }
+    .cards { display:block; }
+    .card { border:1px solid #000 !important; border-top:3px solid #000 !important; padding:8px 10px; margin-bottom:8px; }
+    .card h3, .card h4, .reshead h2 { color:#000; break-after:avoid; }
+    .aimark { color:#000; background:#fff; border:1px solid #000; }
+    table.steps th, table.steps td { border:1px solid #000; } table.steps th { background:#fff; color:#000; } table.steps tr { break-inside:avoid; }
+    .badge { background:#fff !important; color:#000 !important; border:1px solid #000 !important; }
+    .notice, .summary, .sources { background:#fff; border:1px solid #000; }
+    .band { display:none; }
+    .checks { border:1px dashed #000; background:#fff; }
+    .space { min-height:110px; border:1px solid #000; }
+    body.print-student #resultPanel > *:not(#cards):not(#printHead) { display:none !important; }
+    body.print-student #cards > .card:not(#card-worksheet) { display:none !important; }
+    body.print-student .checks, body.print-student .review, body.print-student .teacher-only, body.print-student .cardhead { display:none !important; }
+    body.print-student #card-worksheet { border:0 !important; padding:0; }
+    .ws { border:1px solid #000; } .ws-top { background:#fff; color:#000; border-bottom:2px solid #000; } .ws-title { color:#000; }
+    .ws-lab, .ws-bq .ws-lab, .ws-no, .ws-phase, .ws-kind { background:#fff !important; color:#000 !important; border:1px solid #000; }
+    .ws-bq { background:#fff; border-left:4px solid #000; } .ws-task, .ws-node, .ws-hint, .ws-teacher { background:#fff; border-color:#000; }
+    .ws-task { break-inside:avoid; } .ws-task .space { min-height:150px; }
+    .ws-tasks { grid-template-columns:1fr 1fr; }
+    /* 완성 활동지만 인쇄: 색은 양식 그대로 */
+    body.print-wk #resultPanel > *:not(.wbuild) { display:none !important; }
+    body.print-wk .wbuild { border:0; padding:0; margin:0; }
+    body:not(.print-wk) .wbuild { display:none !important; }
+    /* 인쇄도 여유 있게: 쪽이 넘어가도 문항을 쪼개지 않고 숨 쉴 간격 유지 */
+    .wk { box-shadow:none; max-width:none; padding:0; border-radius:0; font-size:10.5pt; line-height:1.7; }
+    .wk-head .t { font-size:17pt; } .wk-qt { font-size:11pt; } .wk-mat { font-size:10.5pt; }
+    .wk-sh .hd { font-size:13pt; } .wk-sh .tg { font-size:10.5pt; }
+    table.wk-t { font-size:10pt; }
+    table.wk-t td.blank { height:calc(var(--h, 2) * 8mm); }
+    .wk-sec { margin-top:9mm; break-before:auto; } .wk-q { margin-top:6mm; } .wk-concept { margin-top:6mm; }
+    .wk-sh, .wk-ch { break-after:avoid; } .wk-concept { break-inside:avoid; }
+    .wk-foot { font-size:8pt; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topbar">
+    <div class="brand"><span class="kicker">교실에서 실천하는 <em>맥락 연결</em> 수학 수업 설계</span><b>수맥(數脈) 설계 도우미</b></div>
+    <div class="tright">
+      <span class="org"><i></i>AIEDAP 마스터교원 신규연수 · v4</span>
+      <div class="aipill" id="aiPill"><span class="dot" id="aiDot"></span><span id="aiText">AI 연결 안 됨</span><button type="button" id="keyBtn">키 관리</button></div>
+    </div>
+  </div>
+</header>
+<section class="hero">
+  <div class="heroin">
+    <div>
+      <div class="eyebrow">2022 개정 수학과 교육과정 연동 · <em>AI</em>(Gemini · GPT) 수업 설계 보조</div>
+      <h1>우리 반 수업 설계,<br><b>AI</b>와 함께 시작하세요</h1>
+      <p>성취기준 · 우리 반 상황 · 교과서 PDF → 교과서 흐름·검색 근거 분석 → 역사 · 실생활 · 디딤 질문 수업 초안 → 고른 요소로 완성하는 학생 활동지</p>
+    </div>
+    <div class="flow" aria-label="생성 흐름">
+      <div class="st"><b>① 성취기준</b><span>교육과정</span><span>교과서 PDF</span></div><div class="ar">▶</div>
+      <div class="st"><b>② 우리 반 조건</b><span>학생 상황</span><span>수업 조건</span></div><div class="ar">▶</div>
+      <div class="st ai"><b>③ 수업 초안</b><span>검색 근거</span><span>분석 카드 6장</span></div><div class="ar">▶</div>
+      <div class="st ai"><b>④ 활동지</b><span>분석 요소 선택</span><span>활동지 완성</span></div>
+    </div>
+  </div>
+</section>
+<div class="keycard" id="keyPanel">
+  <div class="keybox">
+    <h2>✦ AI 연결: Gemini 또는 OpenAI(GPT) API 키</h2>
+    <div class="hint">본인 키 · 이 브라우저(localStorage)에만 저장 · 요청 헤더로만 전송 · 코드·파일·주소에 남지 않음 · 두 키를 모두 저장해 두고 전환 가능</div>
+    <div class="provrow">
+      <span class="lbl">AI 선택</span>
+      <div class="seg" id="provSeg"></div>
+      <span class="lbl">모델</span>
+      <input id="modelInput" type="text" autocomplete="off" spellcheck="false">
+      <button class="sbtn" id="modelReset" type="button">기본값</button>
+    </div>
+    <div class="hint keyhelp" id="keyHelp" style="margin-top:6px"></div>
+    <div class="keyrow">
+      <input id="keyInput" type="password" autocomplete="off" spellcheck="false" placeholder="API 키 붙여넣기">
+      <button class="sbtn" id="keyShow" type="button">보기</button>
+      <button class="sbtn fill" id="keySave" type="button">저장하고 연결</button>
+      <button class="sbtn" id="keyDel" type="button">삭제</button>
+    </div>
+    <div class="err" id="keyErr"></div>
+  </div>
+</div>
+
+<main>
+ <div class="work">
+  <div id="inputCol">
+    <form id="lessonForm" novalidate>
+      <section class="panel">
+        <div class="ph"><span class="num">1</span><h2>성취기준 고르기</h2><span class="ptag">2022 개정 교육과정</span></div>
+        <div class="row2">
+          <div><span class="lab req">학교급</span><div class="seg" id="schoolSeg"></div><input type="hidden" id="school"><div class="err" data-for="school"></div></div>
+          <div><span class="lab req">학년</span><div class="seg" id="gradeSeg"></div><input type="hidden" id="grade"></div>
+        </div>
+        <label class="req" for="subjectSel">과목</label>
+        <select id="subjectSel"></select>
+        <input type="hidden" id="subject"><div class="err" data-for="subject"></div>
+        <span class="lab">영역</span><div class="chips" id="unitChips"></div>
+        <div id="subWrap" hidden><span class="lab">소주제</span><div class="chips" id="subChips"></div></div>
+        <div class="stdlist" id="stdList"></div>
+        <div class="picked" id="picked"></div>
+        <div id="lvWrap" hidden>
+          <label for="levelTarget">목표 성취수준 <span class="hint">고등 공통과목 · 성취수준 자료가 있는 성취기준만</span></label>
+          <select id="levelTarget"><option value="">선택 안 함</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>
+          <div id="lvDesc"></div>
+        </div>
+        <div class="row2">
+          <div><label class="req" for="unit">단원 <span class="hint">영역·소주제에서 자동 입력 · 수정 가능</span></label><input id="unit" placeholder="예: 수열 > 등차수열"><div class="err" data-for="unit"></div></div>
+          <div><label class="req" for="standard">성취기준 문장 <span class="hint">선택하면 자동 입력 · 직접 입력 가능</span></label><textarea id="standard" placeholder="목록에서 고르거나 직접 입력"></textarea><div class="err" data-for="standard"></div></div>
+        </div>
+        <div class="band"><span class="bt">원칙</span>성취기준 문장은 <em>교육과정 원문 그대로</em> · 여러 개 선택 가능</div>
+      </section>
+
+      <section class="panel" id="tbPanel">
+        <div class="ph"><span class="num">2</span><h2>교과서 PDF 분석</h2><span class="ptag">선택</span></div>
+        <div class="drop" id="tbDrop">
+          <input type="file" id="tbFile" accept="application/pdf,.pdf" hidden>
+          <div><b>교과서 PDF 끌어다 놓기</b> 또는 <button type="button" class="sbtn" id="tbPick">파일 고르기</button></div>
+          <div class="hint" style="margin-top:4px">수업할 단원 쪽만 PDF로 저장 · 14MB 이하 · 이 화면에만 보관 · 분석할 때만 선택한 AI(<span class="pvn">Gemini</span>)로 전송</div>
+        </div>
+        <div class="picked" id="tbInfo" hidden></div>
+        <div class="toolbar" style="margin-top:10px">
+          <button class="gen small" id="tbAnalyze" type="button" disabled>✦ <span class="pvn">Gemini</span>로 교과서 분석</button>
+          <span class="hint">정의 문장 · 전개 순서 · 예제 · 용어 주의점을 쪽 번호와 함께 정리</span>
+        </div>
+        <div class="tbres" id="tbResult" hidden></div>
+        <label class="toggle"><input type="checkbox" id="tbUse" checked><span><b>수업 초안에 교과서 분석 반영</b><br><span class="hint">② 교과서 정의와의 간극 · 7단계 발문 · 활동지를 교과서 흐름에 맞춤</span></span></label>
+        <label class="toggle"><input type="checkbox" id="tbSendPdf"><span><b>생성할 때 PDF 원본도 함께 보내기</b><br><span class="hint">정확도 향상 · 한도 추가 사용 · 카드 다시 생성에도 함께 전송</span></span></label>
+        <details class="more" id="tbText"><summary>교과서 정의·설명 원문 (분석하면 자동 입력 · 직접 붙여넣기 가능)</summary>
+          <textarea id="textbook" placeholder="교과서의 정의 문장을 그대로 붙여넣으면 ② 카드가 이 원문을 기준으로 작성됨"></textarea>
+        </details>
+        <div class="band"><span class="bt">활용</span>교과서 <em>정의·용어·예제 흐름</em>에 맞춘 ② 카드 · 7단계 발문 · 활동지</div>
+      </section>
+
+      <section class="panel">
+        <div class="ph"><span class="num">3</span><h2>우리 반 조건</h2><span class="ptag">한 차시 기준</span></div>
+        <div class="row3">
+          <div><label class="req" for="lessonNo">이번 차시</label><input id="lessonNo" type="number" min="1" placeholder="예: 1"><div class="err" data-for="lessonNo"></div></div>
+          <div><label class="req" for="minutes">수업 시간(분)</label><input id="minutes" type="number" min="10" max="200" placeholder="예: 50"><div class="err" data-for="minutes"></div></div>
+          <div><label for="totalLessons">단원 전체 차시 <span class="hint">선택</span></label><input id="totalLessons" type="number" min="1" placeholder="예: 8"></div>
+        </div>
+        <label class="req" for="students">학생 상황 <span class="hint">이름 등 개인 식별 정보 없이 학급 특성만 · 모르면 '미파악'</span></label>
+        <textarea id="students" placeholder="선수학습, 이해 수준, 예상 오개념, 참여 특성"></textarea><div class="err" data-for="students"></div>
+        <label class="req" for="conditions">수업 조건 <span class="hint">없으면 '특별한 조건 없음'</span></label>
+        <textarea id="conditions" placeholder="인원, 모둠 구성, 기기·교구, 공간"></textarea><div class="err" data-for="conditions"></div>
+        <div class="band"><span class="bt">입력</span>학급 특성만 · <em>학생 이름 등 개인정보 제외</em></div>
+      </section>
+    </form>
+  </div>
+
+  <aside>
+    <div class="aipanel">
+      <div class="aihead"><h2><span class="star">✦</span> <span class="pvn">Gemini</span> 수업 초안 생성</h2><p id="modelLine"></p></div>
+      <div class="aibody">
+        <div id="sumBox"></div>
+        <label class="toggle"><input type="checkbox" id="useSearch" checked><span><b><span class="svn">Google 검색</span>으로 근거 찾기</b><br><span class="hint">역사·실생활 카드에 검색 출처 표시 · 출처가 있어도 교사 확인 필요</span></span></label>
+        <button class="gen" id="genBtn" type="button">✦ Gemini로 생성하기<small>카드 6장 · 30초~1분</small></button>
+        <div class="sub"><button class="sbtn" id="loadBtn" type="button">불러오기(JSON)</button><button class="sbtn" id="resetBtn" type="button">입력 지우기</button></div>
+        <input type="file" id="loadFile" accept=".json,application/json" hidden>
+        <div class="progress" id="progress">
+          <div class="pstep" data-p="1"><i></i>요청 보내기 (조건 + 「출력 규칙 ②」)</div>
+          <div class="pstep" data-p="2"><i></i><span class="pvn">Gemini</span>가 검색하고 작성하는 중</div>
+          <div class="pstep" data-p="3"><i></i>형식 검사 (7단계 · 디딤 질문 3 · 시간 합계)</div>
+        </div>
+        <div id="msg"></div>
+        <div class="privacy">입력 정보는 생성을 위해 선택한 AI API(<span class="pvf">Google Gemini</span>)로 전송 · 결과는 이 화면에만 보관 · 새로고침 시 삭제(보관은 JSON 저장)</div>
+      </div>
+    </div>
+  </aside>
+ </div>
+
+  <section class="panel" id="resultPanel" hidden>
+    <div class="printonly" id="printHead"></div>
+    <div class="reshead">
+      <div><h2>수업 초안</h2><div class="meta"><span class="aimark">✦ <span class="pvn">Gemini</span> 생성</span> <span id="metaText"></span></div></div>
+      <div class="toolbar">
+        <button class="sbtn" id="copyAll" type="button">전체 복사</button>
+        <button class="sbtn" id="saveJson" type="button">저장(JSON)</button>
+        <button class="sbtn" id="printAll" type="button">교사용 인쇄</button>
+        <button class="sbtn" id="printStudent" type="button">학생 활동지 인쇄</button>
+      </div>
+    </div>
+    <div class="notice"><b>AI 생성 수업 초안</b> · <span class="badge b-verify">검증 필요</span> 교과서·신뢰 출처와 대조할 내용 · <span class="badge b-scope">범위 확인 필요</span> 성취기준 범위 확인 내용 · 검색 출처가 있어도 '검증 완료' 표시 없음</div>
+    <div class="summary" id="summary"></div>
+    <div class="sources" id="sources" hidden></div>
+    <div class="cards" id="cards"></div>
+    <section class="wbuild" id="wbPanel" hidden>
+      <div class="ph"><span class="num">4</span><h2>활동지 구성</h2><span class="ptag">분석 요소 선택 → 완성 활동지</span></div>
+      <p class="wbintro">수업 초안의 분석 요소 가운데 <b>활동지에 반영할 요소</b>를 고르면, <span class="pvn">Gemini</span>가 그 요소만으로 탐구 동기 → 개념 → 맥락 넓히기 흐름의 A4 활동지(학생용·교사용)를 구성</p>
+      <div class="wbgroups" id="wbGroups"></div>
+      <div class="wbopts">
+        <div><span class="lab">문항 수</span><div class="seg" id="wbCount"></div></div>
+        <div><span class="lab">활동 형태</span><div class="seg" id="wbMode"></div></div>
+        <div><span class="lab">분량</span><div class="seg" id="wbPages"></div></div>
+        <div><label class="lab" for="wbExtra">추가 요청 <span class="hint">선택 · 예: 표 정리 문항 1개 포함, 모둠 발표 칸</span></label><textarea id="wbExtra" placeholder="비워 두어도 됨"></textarea></div>
+      </div>
+      <div class="wbbar">
+        <button class="gen" id="wbGen" type="button">✦ 선택 요소로 활동지 만들기</button>
+        <span class="wbcount" id="wbCountText"></span>
+      </div>
+      <div id="wbMsg"></div>
+      <div id="wkOut" hidden></div>
+    </section>
+  </section>
+</main>
+
+<script>
+// ===== 설정: 모델은 이 한 줄에서만 바꾼다 =====
+// 공급자: Gemini(Google) 또는 OpenAI(GPT). 키·모델은 공급자마다 따로 이 브라우저에 저장
+const PROVIDERS = {
+  gemini: { label: 'Gemini', full: 'Google Gemini', search: 'Google 검색', keyName: 'sumaekGeminiKey', modelName: 'sumaekGeminiModel', defModel: 'gemini-flash-latest',
+    placeholder: 'Gemini API 키 붙여넣기 (AIza…)', help: 'Google AI Studio(aistudio.google.com) → Get API key 에서 발급' },
+  openai: { label: 'GPT', full: 'OpenAI GPT', search: '웹 검색', keyName: 'sumaekOpenAIKey', modelName: 'sumaekOpenAIModel', defModel: 'gpt-5-mini',
+    placeholder: 'OpenAI API 키 붙여넣기 (sk-…)', help: 'OpenAI 플랫폼(platform.openai.com) → API keys 에서 발급 · 결제 등록(크레딧) 필요' }
+};
+const PROV_NAME = 'sumaekProvider';
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+let provider = PROVIDERS[lsGet(PROV_NAME)] ? lsGet(PROV_NAME) : 'gemini';
+const P = () => PROVIDERS[provider];
+const PV = () => P().label;
+const SV = () => P().search;
+function curModel() { return (lsGet(P().modelName) || '').trim() || P().defModel; }
+let MODEL = curModel();
+let KEY_NAME = P().keyName;
+const TIMEOUT_MS = 150000;
+const APP_VERSION = 'v4';
+const STAGES = ['만나기', '잇기', '펼치기', '다지기', '살피기', '넓히기', '나누기'];
+
+// ===== 「출력 규칙 ②」 원문 (모듈2 16쪽) — 규칙을 고치려면 이 문자열만 수정 =====
+const SYSTEM_INSTRUCTION = `너는 중등 수학 교사의 수업 설계 보조자다. 입력된 학교급·단원·성취기준·학생 상황·수업 조건만 근거로 아래 6개 카드를 JSON으로 만든다.
+① 역사발생적 맥락: 개념이 필요했던 실제 문제 1개, 인물·연도는 "검증 필요"를 붙인다.  ② 교과서 정의와의 간극: 학생이 놓치기 쉬운 지점 2개
+③ 수업 접근: 만나기·잇기·펼치기·다지기·살피기·넓히기·나누기 7단계에 활동 1개씩
+④ 실생활·진로 활용 3개(학생 입장)  ⑤ 디딤 질문 3개: 정답을 쓰지 말고 점검 질문으로, 다른 옳은 풀이를 인정하는 문장 포함
+⑥ 학생 활동지 초안: A4 한 쪽, 문항 2개와 설명 칸
+교육과정 범위를 벗어나면 "범위 확인 필요"라고 쓴다. 모르는 사실은 지어내지 말고 "자료 없음"이라고 쓴다. 각 카드는 150자 이내.`;
+
+// ===== 2022 개정 수학과 교육과정 성취기준 ([별책8]) · 고등 공통과목 성취수준 일부 =====
+// 형식: { 학교급: [ { key, name, track, units: [ { n: 영역, s: [ [코드, 문장, 소주제?, [A..E 성취수준]?] ] } ] } ] }
+const STD = {"중학교":[{"key":"9수","name":"수학","track":"1~3학년군 공통","units":[{"n":"수와 연산","s":[["[9수01-01]","소인수분해의 뜻을 알고, 자연수를 소인수분해 할 수 있다.","소인수분해"],["[9수01-02]","소인수분해를 이용하여 최대공약수와 최소공배수를 구할 수 있다.","소인수분해"],["[9수01-03]","다양한 상황을 이용하여 음수의 필요성을 인식하고, 양수와 음수, 정수와 유리수의 개념을 이해한다.","정수와 유리수"],["[9수01-04]","정수와 유리수의 대소 관계를 판단할 수 있다.","정수와 유리수"],["[9수01-05]","정수와 유리수의 사칙계산의 원리를 이해하고, 그 계산을 할 수 있다.","정수와 유리수"],["[9수01-06]","순환소수의 뜻을 알고, 유리수와 순환소수의 관계를 설명할 수 있다.","유리수와 순환소수"],["[9수01-07]","제곱근의 뜻과 성질을 알고, 제곱근의 대소 관계를 판단할 수 있다.","제곱근과 실수"],["[9수01-08]","무리수의 개념을 이해하고, 무리수의 유용성을 인식할 수 있다.","제곱근과 실수"],["[9수01-09]","실수의 대소 관계를 판단하고 설명할 수 있다.","제곱근과 실수"],["[9수01-10]","근호를 포함한 식의 사칙계산의 원리를 이해하고, 그 계산을 할 수 있다.","제곱근과 실수"]]},{"n":"변화와 관계","s":[["[9수02-01]","다양한 상황을 문자를 사용한 식으로 나타내어 그 유용성을 인식하고, 식의 값을 구할 수 있다.","문자의 사용과 식"],["[9수02-02]","일차식의 덧셈과 뺄셈의 원리를 이해하고, 그 계산을 할 수 있다.","문자의 사용과 식"],["[9수02-03]","방정식과 그 해의 뜻을 알고, 등식의 성질을 설명할 수 있다.","일차방정식"],["[9수02-04]","일차방정식을 풀 수 있고, 이를 활용하여 문제를 해결할 수 있다.","일차방정식"],["[9수02-05]","순서쌍과 좌표를 이해하고, 그 편리함을 인식할 수 있다.","좌표평면과 그래프"],["[9수02-06]","다양한 상황을 그래프로 나타내고, 주어진 그래프를 해석할 수 있다.","좌표평면과 그래프"],["[9수02-07]","정비례, 반비례 관계를 이해하고, 그 관계를 표, 식, 그래프로 나타낼 수 있다.","좌표평면과 그래프"],["[9수02-08]","지수법칙을 이해하고, 이를 이용하여 식을 간단히 할 수 있다.","식의 계산"],["[9수02-09]","다항식의 덧셈과 뺄셈의 원리를 이해하고, 그 계산을 할 수 있다.","식의 계산"],["[9수02-10]","‘(단항식) × (다항식)’, ‘(다항식) ÷ (단항식)’과 같은 곱셈과 나눗셈의 원리를 이해하고, 그 계산을 할 수 있다.","식의 계산"],["[9수02-11]","부등식과 그 해의 뜻을 알고, 부등식의 성질을 설명할 수 있다.","일차부등식"],["[9수02-12]","일차부등식을 풀 수 있고, 이를 활용하여 문제를 해결할 수 있다.","일차부등식"],["[9수02-13]","미지수가 2개인 연립일차방정식을 풀 수 있고, 이를 활용하여 문제를 해결할 수 있다.","연립일차방정식"],["[9수02-14]","함수의 개념을 이해하고, 함숫값을 구할 수 있다.","일차함수와 그 그래프"],["[9수02-15]","일차함수의 개념을 이해하고, 그 그래프를 그릴 수 있다.","일차함수와 그 그래프"],["[9수02-16]","일차함수의 그래프의 성질을 이해하고, 이를 활용하여 문제를 해결할 수 있다.","일차함수와 그 그래프"],["[9수02-17]","일차함수와 미지수가 2개인 일차방정식의 관계를 설명할 수 있다.","일차함수와 일차방정식의 관계"],["[9수02-18]","두 일차함수의 그래프와 연립일차방정식의 관계를 설명할 수 있다.","일차함수와 일차방정식의 관계"],["[9수02-19]","다항식의 곱셈과 인수분해를 할 수 있다.","다항식의 곱셈과 인수분해"],["[9수02-20]","이차방정식을 풀 수 있고, 이를 활용하여 문제를 해결할 수 있다.","이차방정식"],["[9수02-21]","이차함수의 개념을 이해한다.","이차함수와 그 그래프"],["[9수02-22]","이차함수의 그래프를 그릴 수 있고, 그 성질을 설명할 수 있다.","이차함수와 그 그래프"]]},{"n":"도형과 측정","s":[["[9수03-01]","점, 선, 면, 각을 이해하고, 실생활 상황과 연결하여 점, 직선, 평면의 위치 관계를 설명할 수 있다.","기본 도형"],["[9수03-02]","평행선에서 동위각과 엇각의 성질을 이해하고 설명할 수 있다.","기본 도형"],["[9수03-03]","삼각형을 작도하고, 그 과정을 설명할 수 있다.","작도와 합동"],["[9수03-04]","삼각형의 합동 조건을 이해하고, 이를 이용하여 두 삼각형이 합동인지 판별할 수 있다.","작도와 합동"],["[9수03-05]","다각형의 성질을 이해하고 설명할 수 있다.","평면도형의 성질"],["[9수03-06]","부채꼴의 중심각과 호의 관계를 이해하고, 이를 이용하여 부채꼴의 호의 길이와 넓이를 구할 수 있다.","평면도형의 성질"],["[9수03-07]","구체적인 모형이나 공학 도구를 이용하여 다면체와 회전체의 성질을 탐구하고, 이를 설명할 수 있다.","입체도형의 성질"],["[9수03-08]","입체도형의 겉넓이와 부피를 구할 수 있다.","입체도형의 성질"],["[9수03-09]","이등변삼각형의 성질을 이해하고 정당화할 수 있다.","삼각형과 사각형의 성질"],["[9수03-10]","삼각형의 외심과 내심의 성질을 이해하고 정당화할 수 있다.","삼각형과 사각형의 성질"],["[9수03-11]","사각형의 성질을 이해하고 정당화할 수 있다.","삼각형과 사각형의 성질"],["[9수03-12]","도형의 닮음의 뜻과 닮은 도형의 성질을 이해하고, 닮음비를 구할 수 있다.","도형의 닮음"],["[9수03-13]","삼각형의 닮음 조건을 이해하고, 이를 이용하여 두 삼각형이 닮음인지 판별할 수 있다.","도형의 닮음"],["[9수03-14]","평행선 사이의 선분의 길이의 비를 구할 수 있다.","도형의 닮음"],["[9수03-15]","피타고라스 정리를 이해하고 정당화할 수 있다.","피타고라스 정리"],["[9수03-16]","삼각비의 뜻을 알고, 간단한 삼각비의 값을 구할 수 있다.","삼각비"],["[9수03-17]","삼각비를 활용하여 여러 가지 문제를 해결할 수 있다.","삼각비"],["[9수03-18]","원의 현에 관한 성질과 접선에 관한 성질을 이해하고 정당화할 수 있다.","원의 성질"],["[9수03-19]","원주각의 성질을 이해하고 정당화할 수 있다.","원의 성질"]]},{"n":"자료와 가능성","s":[["[9수04-01]","중앙값, 최빈값의 뜻을 알고, 자료의 특성에 따라 적절한 대푯값을 선택하여 구할 수 있다.","대푯값"],["[9수04-02]","자료를 줄기와 잎 그림, 도수분포표, 히스토그램, 도수분포다각형으로 나타내고 해석할 수 있다.","도수분포표와 상대도수"],["[9수04-03]","상대도수를 구하고, 상대도수의 분포를 표나 그래프로 나타내고 해석할 수 있다.","도수분포표와 상대도수"],["[9수04-04]","통계적 탐구 문제를 설정하고, 공학 도구를 이용하여 자료를 수집하여 분석하고, 그 결과를 해석할 수 있다.","도수분포표와 상대도수"],["[9수04-05]","경우의 수를 구할 수 있다.","경우의 수와 확률"],["[9수04-06]","확률의 개념과 그 기본 성질을 이해하고, 확률을 구할 수 있다.","경우의 수와 확률"],["[9수04-07]","분산과 표준편차를 구하고 자료의 분포를 설명할 수 있다.","경우의 수와 확률"],["[9수04-08]","공학 도구를 이용하여 자료를 상자그림으로 나타내고 분포를 비교할 수 있다.","상자그림과 산점도"],["[9수04-09]","자료를 산점도로 나타내고 상관관계를 말할 수 있다.","상자그림과 산점도"]]}]}],"고등학교":[{"key":"10공수1","name":"공통수학1","track":"공통 과목","units":[{"n":"다항식","s":[["[10공수1-01-01]","다항식의 사칙연산의 원리를 설명하고, 그 계산을 할 수 있다.",null,["다항식의 사칙연산의 원리를 이해하여 설명할 수 있으며, 그 계산을 수학적 절차에 따라 체계적으로 수행할 수 있다.","다항식의 사칙연산의 원리를 이해하여 설명할 수 있으며, 그 계산을 할 수 있다.","다항식의 사칙연산의 원리를 이해하고, 그 계산을 할 수 있다.","다항식의 사칙연산의 원리를 알고, 간단한 다항식의 계산을 할 수 있다.","안내된 절차에 따라 간단한 다항식의 사칙연산을 할 수 있다."]],["[10공수1-01-02]","항등식의 성질과 나머지정리를 이해하고, 이를 활용하여 문제를 해결할 수 있다.",null,["항등식의 성질, 나머지정리와 인수정리, 조립제법을 설명할 수 있으며 이를 활용하여 다양한 문제를 해결할 수 있다.","항등식의 성질, 나머지정리와 인수정리를 이해하고, 이를 활용하여 문제를 해결할 수 있다.","항등식의 성질, 나머지정리와 인수정리를 알고, 이를 활용하여 문제를 해결할 수 있다.","항등식의 성질과 나머지정리를 활용하여 간단한 문제를 해결할 수 있다.","항등식의 성질과 나머지정리를 안다."]],["[10공수1-01-03]","다항식의 인수분해를 할 수 있다."]]},{"n":"방정식과 부등식","s":[["[10공수1-02-01]","복소수의 뜻과 성질을 설명하고, 사칙연산을 수행할 수 있다.",null,["복소수의 뜻과 성질을 이해하여 설명할 수 있으며, 복소수의 성질을 이용하여 사칙연산을 수학적 절차에 따라 체계적으로 수행할 수 있다.","복소수의 뜻과 성질을 이해하여 설명할 수 있으며, 사칙연산을 수행할 수 있다.","복소수의 뜻과 성질을 이해하고, 사칙연산을 수행할 수 있다.","복소수의 뜻을 알고, 간단한 사칙연산을 수행할 수 있다.","복소수의 뜻을 알고, 안내된 절차에 따라 간단한 사칙연산을 수행할 수 있다."]],["[10공수1-02-02]","이차방정식의 실근과 허근을 이해하고, 판별식을 이용하여 이차방정식의 근을 판별할 수 있다.",null,["이차방정식의 실근과 허근의 의미를 설명하고, 판별식을 이용하여 근을 판별할 수 있다.","이차방정식의 실근과 허근의 의미를 이해하고, 판별식을 이용하여 근을 판별할 수 있다.","이차방정식의 실근과 허근을 알고, 판별식을 이용하여 근을 판별할 수 있다.","판별식을 이용하여 간단한 이차방정식의 근을 판별할 수 있다.","안내된 절차에 따라 이차방정식의 판별식의 값을 구할 수 있다."]],["[10공수1-02-03]","이차방정식의 근과 계수의 관계를 설명할 수 있다."],["[10공수1-02-04]","이차방정식과 이차함수를 연결하여 그 관계를 설명할 수 있다."],["[10공수1-02-05]","이차함수의 그래프와 직선의 위치 관계를 판단할 수 있다."],["[10공수1-02-06]","이차함수의 최대, 최소를 탐구하고, 이를 실생활과 연결하여 유용성을 인식할 수 있다.",null,["이차함수의 최대, 최소를 탐구하고 이를 설명할 수 있으며, 이와 관련된 다양한 실생활 문제를 해결하여 그 유용성을 인식할 수 있다.","이차함수의 최대, 최소를 이해하고, 이를 실생활에서 사용되는 구체적인 상황을 찾는 활동과 연결하여 그 유용성을 인식할 수 있다.","이차함수의 최댓값과 최솟값을 구하고, 이를 실생활에서 사용되는 간단한 상황을 찾는 활동과 연결하여 그 유용성에 대해 관심을 가진다.","이차함수의 최댓값과 최솟값을 구하고, 그 유용성에 대해 관심을 가진다.","안내된 절차에 따라 간단한 이차함수의 최댓값 또는 최솟값을 구할 수 있다."]],["[10공수1-02-07]","간단한 삼차방정식과 사차방정식을 풀 수 있다."],["[10공수1-02-08]","미지수가 2개인 연립이차방정식을 풀 수 있다."],["[10공수1-02-09]","미지수가 1개인 연립일차부등식을 풀 수 있다."],["[10공수1-02-10]","절댓값을 포함한 일차부등식을 풀 수 있다."],["[10공수1-02-11]","이차부등식과 이차함수를 연결하여 그 관계를 설명하고, 이차부등식과 연립이차 부등식을 풀 수 있다."]]},{"n":"경우의 수","s":[["[10공수1-03-01]","합의 법칙과 곱의 법칙을 이해하고, 적절한 전략을 사용하여 경우의 수와 관련된 문제를 해결할 수 있다.",null,["합의 법칙과 곱의 법칙을 이해하여 설명할 수 있으며, 적절한 전략을 사용하여 경우의 수와 관련된 다양한 문제를 해결할 수 있다.","합의 법칙과 곱의 법칙을 이해하고, 적절한 전략을 사용하여 경우의 수와 관련된 다양한 문제를 해결할 수 있다.","합의 법칙과 곱의 법칙을 이해하고, 경우의 수와 관련된 간단한 문제를 해결할 수 있다.","합의 법칙과 곱의 법칙을 알고, 경우의 수와 관련된 간단한 문제를 해결할 수 있다.","합의 법칙과 곱의 법칙을 안다."]],["[10공수1-03-02]","순열의 개념을 이해하고, 순열의 수를 구하는 방법을 설명할 수 있다."],["[10공수1-03-03]","조합의 개념을 이해하고, 조합의 수를 구하는 방법을 설명할 수 있다."]]},{"n":"행렬","s":[["[10공수1-04-01]","행렬의 뜻을 알고, 실생활 상황을 행렬로 표현할 수 있다."],["[10공수1-04-02]","행렬의 연산을 수행하고, 관련된 문제를 해결할 수 있다.",null,["행렬의 연산을 수행하고, 관련된 다양한 문제를 해결할 수 있다.","행렬의 연산을 수행하고, 관련된 문제를 해결할 수 있다.","행렬의 연산을 수행하고, 관련된 간단한 문제를 해결할 수 있다.","행렬의 연산을 수행할 수 있다.","안내된 절차에 따라 행렬의 연산을 수행할 수 있다."]]]}]},{"key":"10공수2","name":"공통수학2","track":"공통 과목","units":[{"n":"도형의 방정식","s":[["[10공수2-01-01]","선분의 내분을 이해하고, 내분점의 좌표를 계산할 수 있다.",null,["선분의 내분을 설명하고, 좌표평면 위에서 내분점의 좌표를 구하는 방법을 이해하여 계산할 수 있다.","선분의 내분을 이해하고, 좌표평면 위에서 내분점의 좌표를 계산할 수 있다.","선분의 내분을 알고, 좌표평면 위에서 내분점의 좌표를 계산할 수 있다.","수직선 위에서 내분점의 좌표를 계산할 수 있다.","안내된 절차에 따라 수직선 위에서 내분점의 좌표를 계산할 수 있다."]],["[10공수2-01-02]","두 직선의 평행 조건과 수직 조건을 탐구하고 이해한다.",null,["두 직선의 평행 조건과 수직 조건을 탐구하여 설명하고, 관련된 문제를 해결할 수 있다.","두 직선의 평행 조건과 수직 조건을 설명하고, 관련된 문제를 해결할 수 있다.","두 직선의 평행 조건과 수직 조건을 이해하고, 간단한 문제를 해결할 수 있다.","두 직선의 평행 조건과 수직 조건을 안다.","두 직선의 평행 조건 또는 수직 조건을 안다."]],["[10공수2-01-03]","점과 직선 사이의 거리를 구하고, 관련된 문제를 해결할 수 있다."],["[10공수2-01-04]","원의 방정식을 구하고, 그래프를 그릴 수 있다."],["[10공수2-01-05]","좌표평면에서 원과 직선의 위치 관계를 판단하고, 이를 활용하여 문제를 해결할 수 있다.",null,["좌표평면에서 원과 직선의 위치 관계를 다양한 방법으로 판단하고, 이를 활용하여 문제를 해결할 수 있다.","좌표평면에서 원과 직선의 위치 관계를 다양한 방법으로 판단하고, 이를 활용하여 간단한 문제를 해결할 수 있다.","좌표평면에서 원과 직선의 위치 관계를 다양한 방법으로 판단할 수 있다.","판별식을 이용하여 좌표평면에서 원과 직선의 위치 관계를 판단할 수 있다.","원과 직선의 위치 관계를 안다."]],["[10공수2-01-06]","평행이동을 탐구하고, 실생활과 연결하여 문제를 해결할 수 있다.",null,["도형의 평행이동을 탐구하고 평행이동한 도형의 방정식을 구할 수 있으며, 실생활과 연결하여 문제를 해결할 수 있다.","도형의 평행이동을 이해하고 평행이동한 도형의 방정식을 구할 수 있으며, 실생활과 연결할 수 있다.","도형의 평행이동을 알고 평행이동한 도형의 방정식을 구할 수 있다.","평행이동한 도형의 방정식을 구할 수 있다.","평행이동한 점의 좌표를 구할 수 있다."]],["[10공수2-01-07]","원점, x축, y축, 직선 y=x에 대한 대칭이동을 탐구하고, 실생활과 연결하여 문제를 해결할 수 있다.",null,["원점,  축,  축, 직선    에 대한 대칭이동을 이해하고 대칭이동한 도형의 방정식을 구할 수 있으며, 실생활과 연결할 수 있다.","원점,  축,  축, 직선    에 대한 대칭이동을 알고 대칭이동한 도형의 방정식을 구할 수 있다.","원점,  축,  축, 직선    에 대하여 대칭이동한 점의 좌표를 구할 수 있다.","원점,  축,  축에 대하여 대칭이동한 점의 좌표를 구할 수 있다.","안내된 절차에 따라  축,  축에 대하여 대칭이동한 점의 좌표를 구할 수 있다."]]]},{"n":"집합과 명제","s":[["[10공수2-02-01]","집합의 개념을 이해하고, 집합을 표현할 수 있다.",null,["집합의 개념을 설명하고, 집합을 다양한 방법으로 표현할 수 있다.","집합의 개념을 이해하고, 집합을 다양한 방법으로 표현할 수 있다.","집합의 개념을 알고, 집합을 표현할 수 있다.","집합인 것과 집합이 아닌 것으로 구분하고, 집합을 표현할 수 있다.","집합인 것과 집합이 아닌 것으로 구분할 수 있다."]],["[10공수2-02-02]","두 집합 사이의 포함관계를 판단할 수 있다.",null,["두 집합 사이의 포함관계를 판단하여 기호로 표현하고, 그 이유를 설명할 수 있다.","두 집합 사이의 포함관계를 판단하여 기호로 표현할 수 있다.","간단한 두 집합 사이의 포함관계를 판단하여 기호로 표현할 수 있다.","간단한 두 집합 사이의 포함관계를 판단할 수 있다.","안내된 절차에 따라 간단한 두 집합 사이의 포함관계를 판단할 수 있다."]],["[10공수2-02-03]","집합의 연산을 수행하고, 벤 다이어그램을 이용하여 나타낼 수 있다.",null,["집합의 연산을 체계적으로 수행하고 벤 다이어그램으로 나타낼 수 있으며, 집합의 연산에 관한 법칙을 벤 다이어그램으로 확인할 수 있다.","집합의 연산을 수행하고 벤 다이어그램으로 나타낼 수 있으며, 집합의 연산에 관한 법칙을 안다.","집합의 연산을 수행하고, 벤 다이어그램으로 나타낼 수 있다.","간단한 집합의 연산을 수행하고, 벤 다이어그램으로 나타낼 수 있다.","간단한 두 집합의 연산을 수행할 수 있다."]],["[10공수2-02-04]","명제와 조건의 뜻을 알고, ‘모든’, ‘어떤’을 포함한 명제를 이해하고 설명할 수 있다.",null,["명제와 조건의 뜻을 이해하고 이를 설명할 수 있으며, '모든', '어떤'을 포함한 명제의 참, 거짓을 판별하고 그 이유를 설명할 수 있다.","명제와 조건의 뜻을 알고 이를 설명할 수 있으며, '모든', '어떤'을 포함한 명제의 참, 거짓을 판별할 수 있다.","명제와 조건의 뜻을 알고, 명제의 참, 거짓을 판별할 수 있다.","명제의 뜻을 알고, 명제의 참, 거짓을 판별할 수 있다.","간단한 명제의 참, 거짓을 판별할 수 있다."]],["[10공수2-02-05]","명제의 역과 대우를 이해하고 설명할 수 있다.",null,["명제의 역과 대우를 이해하고 설명할 수 있으며, 명제와 그 대우의 참, 거짓이 일치함을 이해한다.","명제의 역과 대우를 이해하고, 명제와 그 대우의 참, 거짓이 일치함을 안다.","명제의 역과 대우를 말할 수 있다.","간단한 명제의 역과 대우를 말할 수 있다.","간단한 명제의 역을 말할 수 있다."]],["[10공수2-02-06]","충분조건과 필요조건을 이해하고 판단할 수 있다."],["[10공수2-02-07]","대우를 이용한 증명법과 귀류법을 이해하고 관련된 명제를 증명할 수 있다.",null,["대우를 이용한 증명법과 귀류법을 이해하고 관련된 명제를 증명할 수 있다.","대우를 이용한 증명법과 귀류법을 알고 관련된 명제의 증명을 부분적으로 수행할 수 있다.","대우를 이용한 증명법과 귀류법을 알고 안내된 절차에 따라 관련된 명제의 증명을 부분적으로 수행할 수 있다.","안내된 절차에 따라 대우를 이용한 증명을 부분적으로 수행할 수 있다.","대우를 이용한 증명법의 의미를 안다."]],["[10공수2-02-08]","절대부등식의 뜻을 알고, 간단한 절대부등식을 증명할 수 있다."]]},{"n":"함수와 그래프","s":[["[10공수2-03-01]","함수의 개념을 설명하고, 그 그래프를 이해한다.",null,["함수의 개념을 설명하고, 그 그래프를 이해하며 두 집합 사이의 대응 관계에서 함수인 것을 찾고 그 이유를 설명할 수 있다.","함수의 개념과 그래프를 이해하며 두 집합 사이의 대응 관계에서 함수인 것을 찾을 수 있다.","함수의 개념을 이해하고, 두 집합 사이의 대응 관계에서 함수인 것을 찾을 수 있다.","함수의 개념을 알고, 간단한 두 집합 사이의 대응 관계에서 함수인 것을 찾을 수 있다.","안내된 절차에 따라 간단한 두 집합 사이의 대응 관계에서 함수인 것을 찾을 수 있다."]],["[10공수2-03-02]","함수의 합성을 설명하고, 합성함수를 구할 수 있다.",null,["함수의 합성을 설명하고, 두 함수의 합성이 가능한지 판단하며 합성함수를 구할 수 있다.","함수의 합성을 이해하고, 두 함수의 합성이 가능한지 판단하며 합성함수를 구할 수 있다.","함수의 합성을 알고, 합성함수를 구할 수 있다.","함수의 합성을 알고, 간단한 합성함수를 구할 수 있다.","안내된 절차에 따라 간단한 합성함수를 구할 수 있다."]],["[10공수2-03-03]","역함수의 개념을 설명하고, 역함수를 구할 수 있다.",null,["역함수의 개념과 존재 조건을 설명하고, 역함수를 구할 수 있다.","역함수의 개념과 존재 조건을 이해하고, 역함수를 구할 수 있다.","역함수의 개념을 알고, 역함수를 구할 수 있다.","역함수의 개념을 알고, 간단한 함수의 역함수를 구할 수 있다.","안내된 절차에 따라 간단한 함수의 역함수를 구할 수 있다."]],["[10공수2-03-04]","유리함수 y=(ax+b)/(cx+d)의 그래프를 그릴 수 있고, 그 그래프의 성질을 탐구할 수 있다."],["[10공수2-03-05]","무리함수 y=√(ax+b)+c의 그래프를 그릴 수 있고, 그 그래프의 성질을 탐구할 수 있다."]]}]},{"key":"10기수1","name":"기본수학1","track":"공통 과목(대체 이수)","units":[{"n":"다항식","s":[["[10기수1-01-01]","다항식의 덧셈과 뺄셈의 원리를 이해하고, 그 계산을 할 수 있다.",null,["다항식의 덧셈과 뺄셈의 원리를 이해하여 설명할 수 있으며, 그 계산을 수학적 절차에 따라 체계적으로 수행할 수 있다.","다항식의 덧셈과 뺄셈의 원리를 이해하고, 그 계산을 수학적 절차에 따라 체계적으로 수행할 수 있다.","간단한 다항식의 덧셈과 뺄셈의 원리를 알고, 그 계산을 할 수 있다.","간단한 다항식의 덧셈과 뺄셈을 할 수 있다.","안내된 절차에 따라 간단한 다항식의 덧셈과 뺄셈을 할 수 있다."]],["[10기수1-01-02]","다항식의 곱셈과 나눗셈의 원리를 이해하고, 그 계산을 할 수 있다.",null,["(1차 다항식)×(2차 이하의 다항식)과 (3차 이하의 다항식)÷(1차 다항식)의 원리를 설명할 수 있으며, 그 계산을 체계적으로 할 수 있다.","(1차 다항식)×(2차 이하의 다항식)과 (3차 이하의 다항식)÷(1차 다항식)의 원리를 이해하고, 그 계산을 체계적으로 할 수 있다.","(단항식)×(다항식)과 (다항식)÷(단항식)의 원리를 알고, 그 계산을 할 수 있다.","(단항식)×(다항식)과 (다항식)÷(단항식)의 계산을 할 수 있다.","(단항식)×(다항식)의 계산을 할 수 있다."]],["[10기수1-01-03]","인수분해 공식을 이용하여 다항식의 인수분해를 할 수 있다."]]},{"n":"방정식과 부등식","s":[["[10기수1-02-01]","간단한 이차방정식을 풀 수 있다."],["[10기수1-02-02]","이차방정식에서 판별식을 이해하고, 근의 존재성을 판단할 수 있다.",null,["이차방정식에서 판별식의 의미를 설명하고, 근의 존재성을 판단할 수 있다.","이차방정식에서 판별식을 알고, 근의 존재성을 판단할 수 있다.","간단한 이차방정식에서 판별식의 값을 구하고 근의 존재성을 판단할 수 있다.","안내된 절차에 따라 간단한 이차방정식에서 판별식의 값을 구하고 근의 존재성을 판단할 수 있다.","안내된 절차에 따라 간단한 이차방정식에서 판별식의 값을 구할 수 있다."]],["[10기수1-02-03]","이차함수의 뜻을 알고, 이차함수의 그래프의 성질을 설명할 수 있다.",null,["이차함수의 뜻을 이해하고 그래프를 그릴 수 있으며 그 성질을 설명할 수 있다.","이차함수의 뜻을 알고 그래프를 그릴 수 있으며 그 성질을 이해한다.","이차함수의 뜻을 알고 그래프를 그릴 수 있으며 그 성질을 부분적으로 안다.","이차함수의 뜻을 알고 그래프를 그릴 수 있다.","이차함수의 뜻을 알고 안내된 절차에 따라 그래프를 그릴 수 있다."]],["[10기수1-02-04]","이차방정식과 이차함수를 연결하여 그 관계를 이해한다."],["[10기수1-02-05]","이차함수의 최대, 최소를 이해하고, 간단한 문제를 해결할 수 있다.",null,["실수 전체의 범위뿐만 아니라 제한된 범위에서의 이차함수의 최대와 최소를 이해하여 설명할 수 있으며, 이와 관련된 문제를 해결할 수 있다.","실수 전체의 범위뿐만 아니라 제한된 범위에서의 이차함수의 최대와 최소를 이해하고 이와 관련된 간단한 문제를 해결할 수 있다.","실수 전체의 범위뿐만 아니라 제한된 범위에서의 이차함수의 최대와 최소를 이해하고 최댓값과 최솟값을 구할 수 있다.","실수 전체의 범위뿐만 아니라 제한된 범위에서의 간단한 이차함수의 최댓값과 최솟값을 구할 수 있다.","안내된 절차에 따라 실수 전체의 범위뿐만 아니라 제한된 범위에서의 간단한 이차함수의 최댓값 또는 최솟값을 구할 수 있다."]],["[10기수1-02-06]","부등식의 성질을 설명하고, 일차부등식을 풀 수 있다.",null,["부등식의 성질을 이해하여 설명할 수 있고, 일차부등식을 풀 수 있다.","부등식의 성질을 이해하고, 일차부등식을 풀 수 있다.","부등식의 성질을 이해하고, 간단한 일차부등식을 풀 수 있다.","부등식의 성질을 알고, 간단한 일차부등식을 풀 수 있다.","안내된 절차에 따라 간단한 일차부등식을 풀 수 있다."]],["[10기수1-02-07]","미지수가 1개인 연립일차부등식을 풀 수 있다."],["[10기수1-02-08]","절댓값을 포함한 간단한 일차부등식을 풀 수 있다."],["[10기수1-02-09]","이차부등식과 이차함수를 연결하여 그 관계를 이해하고, 간단한 이차부등식을 풀 수 있다.",null,["이차부등식과 이차함수를 연결하여 그 관계를 이해하고, 간단한 이차부등식을 체계적으로 풀 수 있다.","이차부등식과 이차함수의 관계를 알고, 간단한 이차부등식을 풀 수 있다.","이차함수의 그래프를 이용하여 간단한 이차부등식을 풀 수 있다.","간단한 이차부등식을 풀 수 있다.","안내된 절차에 따라 간단한 이차부등식을 풀 수 있다."]]]},{"n":"경우의 수","s":[["[10기수1-03-01]","합의 법칙과 곱의 법칙을 이해하고, 적절한 전략을 사용하여 경우의 수와 관련된 문제를 해결할 수 있다.",null,["두 사건에 대한 합의 법칙과 곱의 법칙을 이해하여 설명할 수 있으며, 적절한 전략을 사용하여 경우의 수와 관련된 다양한 문제를 해결할 수 있다.","두 사건에 대한 합의 법칙과 곱의 법칙을 설명할 수 있으며, 적절한 전략을 사용하여 경우의 수와 관련된 문제를 해결할 수 있다.","두 사건에 대한 합의 법칙과 곱의 법칙을 이해하고, 적절한 전략을 사용하여 경우의 수와 관련된 간단한 문제를 해결할 수 있다.","두 사건에 대한 합의 법칙과 곱의 법칙을 알고, 경우의 수와 관련된 간단한 문제를 해결할 수 있다.","두 사건에 대한 합의 법칙, 곱의 법칙을 안다."]],["[10기수1-03-02]","순열의 개념을 이해하고, 순열의 수를 구할 수 있다."],["[10기수1-03-03]","조합의 개념을 이해하고, 조합의 수를 구할 수 있다."]]},{"n":"행렬","s":[["[10기수1-04-01]","행렬의 뜻을 알고, 실생활 상황을 행렬로 표현할 수 있다."],["[10기수1-04-02]","행렬의 연산을 수행하고, 간단한 문제를 해결할 수 있다.",null,["행렬의 연산을 수행하고, 관련된 다양한 문제를 해결할 수 있다.","행렬의 연산을 수행하고, 관련된 문제를 해결할 수 있다.","행렬의 연산을 수행하고, 관련된 간단한 문제를 해결할 수 있다.","행렬의 연산을 수행할 수 있다.","안내된 절차에 따라 행렬의 덧셈과 뺄셈을 수행할 수 있다."]]]}]},{"key":"10기수2","name":"기본수학2","track":"공통 과목(대체 이수)","units":[{"n":"도형의 방정식","s":[["[10기수2-01-01]","두 점 사이의 거리를 계산할 수 있다."],["[10기수2-01-02]","직선의 방정식을 구하고, 그래프를 그릴 수 있다."],["[10기수2-01-03]","두 직선의 평행 조건과 수직 조건을 이해하고, 관련된 문제를 해결할 수 있다.",null,["두 직선의 평행 조건과 수직 조건을 설명하고, 관련된 문제를 해결할 수 있다.","두 직선의 평행 조건과 수직 조건을 이해하고, 간단한 문제를 해결할 수 있다.","두 직선의 평행 조건과 수직 조건을 알고, 간단한 문제를 해결할 수 있다.","두 직선의 평행 조건과 수직 조건을 안다.","두 직선의 평행 조건 또는 수직 조건을 안다."]],["[10기수2-01-04]","원의 방정식을 구하고, 그래프를 그릴 수 있다."],["[10기수2-01-05]","좌표평면에서 원과 직선의 위치 관계를 판단할 수 있다."],["[10기수2-01-06]","평행이동을 이해하고, 실생활과 연결할 수 있다.",null,["도형의 평행이동을 이해하고 평행이동한 도형의 방정식을 구할 수 있으며, 실생활과 연결할 수 있다.","도형의 평행이동을 알고 평행이동한 도형의 방정식을 구할 수 있다.","평행이동한 도형의 방정식을 구할 수 있다.","평행이동한 점의 좌표를 구할 수 있다.","안내된 절차에 따라 평행이동한 점의 좌표를 구할 수 있다."]],["[10기수2-01-07]","원점, x축, y축, 직선 y=x에 대한 대칭이동을 이해하고, 실생활과 연결할 수 있다."]]},{"n":"집합과 명제","s":[["[10기수2-02-01]","집합의 개념을 이해하고, 집합을 표현할 수 있다.",null,["집합의 개념을 이해하고, 집합을 다양한 방법으로 표현할 수 있다.","집합의 개념을 알고, 집합을 표현할 수 있다.","집합인 것과 집합이 아닌 것으로 구분하고, 집합을 표현할 수 있다.","집합인 것과 집합이 아닌 것으로 구분하고, 간단한 집합을 표현할 수 있다.","집합인 것과 집합이 아닌 것으로 구분할 수 있다."]],["[10기수2-02-02]","두 집합 사이의 포함관계를 판단할 수 있다."],["[10기수2-02-03]","두 집합의 연산을 수행하고, 벤 다이어그램을 이용하여 나타낼 수 있다.",null,["두 집합의 연산을 체계적으로 수행하고, 벤 다이어그램으로 나타낼 수 있다.","두 집합의 연산을 수행하고, 일부 연산을 벤 다이어그램으로 나타낼 수 있다.","두 집합의 합집합과 교집합을 구할 수 있다.","간단한 두 집합의 합집합과 교집합을 구할 수 있다.","간단한 두 집합의 합집합 또는 교집합을 구할 수 있다."]],["[10기수2-02-04]","명제와 조건의 뜻을 알고, 이를 설명할 수 있다."],["[10기수2-02-05]","명제의 역과 대우를 이해하고 설명할 수 있다."]]},{"n":"함수와 그래프","s":[["[10기수2-03-01]","함수의 개념을 설명하고, 그 그래프를 이해한다.",null,["함수의 개념을 설명하고, 그 그래프를 이해하며 두 집합 사이의 대응 관계에서 함수인 것을 찾을 수 있다.","함수의 개념을 이해하고, 그 그래프를 알며 두 집합 사이의 대응 관계에서 함수인 것을 찾을 수 있다.","함수의 개념을 알고, 두 집합 사이의 대응 관계에서 함수인 것을 찾을 수 있다.","함수의 개념을 알고, 간단한 두 집합 사이의 대응 관계에서 함수인 것을 찾을 수 있다.","안내된 절차에 따라 간단한 두 집합 사이의 대응 관계에서 함수인 것을 찾을 수 있다."]],["[10기수2-03-02]","함수의 합성을 이해하고, 합성함수를 구할 수 있다.",null,["함수의 합성을 이해하고, 두 함수의 합성이 가능한지 판단하며 합성함수를 구할 수 있다.","함수의 합성을 알고, 합성함수를 구할 수 있다.","함수의 합성을 알고, 간단한 합성함수를 구할 수 있다.","간단한 합성함수를 구할 수 있다.","안내된 절차에 따라 간단한 합성함수를 구할 수 있다."]],["[10기수2-03-03]","역함수의 개념을 이해하고, 역함수를 구할 수 있다.",null,["역함수의 개념과 존재 조건을 이해하고, 역함수를 구할 수 있다.","역함수의 개념을 알고, 역함수를 구할 수 있다.","역함수의 개념을 알고, 간단한 함수의 역함수를 구할 수 있다.","간단한 함수의 역함수를 구할 수 있다.","안내된 절차에 따라 간단한 함수의 역함수를 구할 수 있다."]],["[10기수2-03-04]","유리함수 y=k/x의 그래프를 그릴 수 있고, 그 그래프의 성질을 탐구할 수 있다."],["[10기수2-03-05]","무리함수 y=√(kx)의 그래프를 그릴 수 있고, 그 그래프의 성질을 탐구할 수 있다."]]}]},{"key":"12대수","name":"대수","track":"일반 선택","units":[{"n":"지수함수와 로그함수","s":[["[12대수01-01]","거듭제곱과 거듭제곱근의 뜻을 알고, 그 성질을 이용하여 계산할 수 있다."],["[12대수01-02]","지수가 유리수, 실수까지 확장될 수 있음을 이해하고, 이를 설명할 수 있다."],["[12대수01-03]","지수법칙을 이해하고, 이를 이용하여 식을 간단히 나타낼 수 있다."],["[12대수01-04]","로그의 뜻을 알고, 그 성질을 이용하여 계산할 수 있다."],["[12대수01-05]","상용로그를 이해하고, 이를 실생활과 연결하여 문제를 해결할 수 있다."],["[12대수01-06]","지수함수와 로그함수의 뜻을 알고, 이를 설명할 수 있다."],["[12대수01-07]","지수함수와 로그함수의 그래프를 그릴 수 있고, 그 성질을 설명할 수 있다."],["[12대수01-08]","지수함수, 로그함수를 활용하여 문제를 해결할 수 있다."]]},{"n":"삼각함수","s":[["[12대수02-01]","일반각과 호도법의 뜻을 알고, 그 관계를 설명할 수 있다."],["[12대수02-02]","삼각함수의 개념을 이해하여 사인함수, 코사인함수, 탄젠트함수의 그래프를 그리고, 그 성질을 설명할 수 있다."],["[12대수02-03]","사인법칙과 코사인법칙을 이해하고, 실생활 문제를 해결할 수 있다."]]},{"n":"수열","s":[["[12대수03-01]","수열의 뜻을 설명할 수 있다."],["[12대수03-02]","등차수열의 뜻을 알고, 일반항, 첫째항부터 제n항까지의 합을 구할 수 있다."],["[12대수03-03]","등비수열의 뜻을 알고, 일반항, 첫째항부터 제n항까지의 합을 구할 수 있다."],["[12대수03-04]","∑의 뜻과 성질을 이해하고, 이를 활용하여 문제를 해결할 수 있다."],["[12대수03-05]","여러 가지 수열의 첫째항부터 제n항까지의 합을 구하는 방법을 설명할 수 있다."],["[12대수03-06]","수열의 귀납적 정의를 설명할 수 있다."],["[12대수03-07]","수학적 귀납법의 원리를 이해하고, 이를 이용하여 명제를 증명할 수 있다."]]}]},{"key":"12미적Ⅰ","name":"미적분Ⅰ","track":"일반 선택","units":[{"n":"함수의 극한과 연속","s":[["[12미적Ⅰ-01-01]","함수의 극한의 뜻을 알고, 이를 설명할 수 있다."],["[12미적Ⅰ-01-02]","함수의 극한에 대한 성질을 이해하고, 함수의 극한값을 구할 수 있다."],["[12미적Ⅰ-01-03]","함수의 연속을 극한으로 탐구하고 이해한다."],["[12미적Ⅰ-01-04]","연속함수의 성질을 이해하고, 이를 활용하여 문제를 해결할 수 있다."]]},{"n":"미분","s":[["[12미적Ⅰ-02-01]","미분계수를 이해하고, 이를 구할 수 있다."],["[12미적Ⅰ-02-02]","함수의 미분가능성과 연속성의 관계를 설명하고, 이를 활용할 수 있다."],["[12미적Ⅰ-02-03]","함수 y=xⁿ(n은 양의 정수)의 도함수를 구할 수 있다."],["[12미적Ⅰ-02-04]","함수의 실수배, 합, 차, 곱의 미분법을 알고, 다항함수의 도함수를 구할 수 있다."],["[12미적Ⅰ-02-05]","미분계수와 접선의 기울기의 관계를 이해하고, 접선의 방정식을 구할 수 있다."],["[12미적Ⅰ-02-06]","함수에 대한 평균값 정리를 설명하고, 이를 활용할 수 있다."],["[12미적Ⅰ-02-07]","함수의 증가와 감소, 극대와 극소를 판정하고 설명할 수 있다."],["[12미적Ⅰ-02-08]","함수의 그래프의 개형을 그릴 수 있다."],["[12미적Ⅰ-02-09]","방정식과 부등식에 대한 문제를 해결할 수 있다."],["[12미적Ⅰ-02-10]","미분을 속도와 가속도에 대한 문제에 활용하고, 그 유용성을 인식할 수 있다."]]},{"n":"적분","s":[["[12미적Ⅰ-03-01]","부정적분의 뜻을 알고, 이를 설명할 수 있다."],["[12미적Ⅰ-03-02]","함수의 실수배, 합, 차의 부정적분을 알고, 다항함수의 부정적분을 구할 수 있다."],["[12미적Ⅰ-03-03]","정적분의 개념을 탐구하고, 그 성질을 이해한다."],["[12미적Ⅰ-03-04]","부정적분과 정적분의 관계를 이해하고, 다항함수의 정적분을 구할 수 있다."],["[12미적Ⅰ-03-05]","곡선으로 둘러싸인 도형의 넓이에 대한 문제를 해결할 수 있다."],["[12미적Ⅰ-03-06]","적분을 속도와 거리에 대한 문제에 활용하고, 그 유용성을 인식할 수 있다."]]}]},{"key":"12확통","name":"확률과 통계","track":"일반 선택","units":[{"n":"경우의 수","s":[["[12확통01-01]","중복순열, 같은 것이 있는 순열을 이해하고, 그 순열의 수를 구하는 방법을 설명할 수 있다."],["[12확통01-02]","중복조합을 이해하고, 중복조합의 수를 구하는 방법을 설명할 수 있다."],["[12확통01-03]","이항정리를 이해하고, 이를 활용하여 문제를 해결할 수 있다."]]},{"n":"확률","s":[["[12확통02-01]","확률의 개념을 이해하고 기본 성질을 설명할 수 있다."],["[12확통02-02]","확률의 덧셈정리를 이해하고, 이를 활용하여 문제를 해결할 수 있다."],["[12확통02-03]","여사건의 확률을 이해하고, 이를 활용하여 문제를 해결할 수 있다."],["[12확통02-04]","조건부확률을 이해하고, 이를 실생활과 연결하여 문제를 해결할 수 있다."],["[12확통02-05]","사건의 독립과 종속을 이해하고, 이를 판단할 수 있다."],["[12확통02-06]","확률의 곱셈정리를 이해하고, 이를 활용하여 문제를 해결할 수 있다."]]},{"n":"통계","s":[["[12확통03-01]","확률변수와 확률분포의 뜻을 설명할 수 있다."],["[12확통03-02]","이산확률변수의 기댓값(평균)과 표준편차를 구할 수 있다."],["[12확통03-03]","이항분포의 뜻과 성질을 이해하고, 평균과 표준편차를 구할 수 있다."],["[12확통03-04]","정규분포의 뜻과 성질을 이해하고, 이항분포와의 관계를 설명할 수 있다."],["[12확통03-05]","모집단과 표본의 뜻을 알고, 표본추출의 방법을 설명할 수 있다."],["[12확통03-06]","표본평균과 모평균, 표본비율과 모비율의 관계를 이해하고 설명할 수 있다."],["[12확통03-07]","공학 도구를 이용하여 모평균 및 모비율을 추정하고 그 결과를 해석할 수 있다."]]}]},{"key":"12미적Ⅱ","name":"미적분Ⅱ","track":"진로 선택","units":[{"n":"수열의 극한","s":[["[12미적Ⅱ-01-01]","수열의 수렴, 발산의 뜻을 알고, 이를 판정할 수 있다."],["[12미적Ⅱ-01-02]","수열의 극한에 대한 성질을 이해하고, 이를 활용하여 극한값을 구하는 방법을 설명할 수 있다."],["[12미적Ⅱ-01-03]","등비수열의 수렴, 발산을 판정하고, 수렴하는 경우 그 극한값을 구할 수 있다."],["[12미적Ⅱ-01-04]","급수의 수렴, 발산의 뜻을 알고, 이를 판정할 수 있다."],["[12미적Ⅱ-01-05]","등비급수의 합을 구하고, 이를 활용할 수 있다."]]},{"n":"미분법","s":[["[12미적Ⅱ-02-01]","지수함수와 로그함수의 극한을 구하고 미분할 수 있다."],["[12미적Ⅱ-02-02]","삼각함수의 덧셈정리를 설명하고, 이를 활용할 수 있다."],["[12미적Ⅱ-02-03]","삼각함수의 극한을 구하고, 사인함수와 코사인함수를 미분할 수 있다."],["[12미적Ⅱ-02-04]","함수의 몫을 미분할 수 있다."],["[12미적Ⅱ-02-05]","합성함수를 미분할 수 있다."],["[12미적Ⅱ-02-06]","매개변수로 나타낸 함수를 미분할 수 있다."],["[12미적Ⅱ-02-07]","음함수와 역함수를 미분할 수 있다."],["[12미적Ⅱ-02-08]","다양한 곡선의 접선의 방정식을 구할 수 있다."],["[12미적Ⅱ-02-09]","함수의 그래프의 개형을 그릴 수 있다."],["[12미적Ⅱ-02-10]","방정식과 부등식에 대한 문제를 해결할 수 있다."],["[12미적Ⅱ-02-11]","미분을 속도와 가속도에 대한 문제에 활용하고, 그 유용성을 인식할 수 있다."]]},{"n":"적분법","s":[["[12미적Ⅱ-03-01]","y=xⁿ(n은 실수), 지수함수, 삼각함수의 부정적분과 정적분을 구할 수 있다."],["[12미적Ⅱ-03-02]","치환적분법을 이해하고, 이를 활용할 수 있다."],["[12미적Ⅱ-03-03]","부분적분법을 이해하고, 이를 활용할 수 있다."],["[12미적Ⅱ-03-04]","정적분과 급수의 합 사이의 관계를 탐구하고 이해한다."],["[12미적Ⅱ-03-05]","곡선으로 둘러싸인 도형의 넓이에 대한 문제를 해결할 수 있다."],["[12미적Ⅱ-03-06]","입체도형의 부피에 대한 문제를 해결할 수 있다."],["[12미적Ⅱ-03-07]","적분을 속도와 거리에 대한 문제에 활용하고, 그 유용성을 인식할 수 있다."]]}]},{"key":"12기하","name":"기하","track":"진로 선택","units":[{"n":"이차곡선","s":[["[12기하01-01]","포물선의 뜻을 알고, 포물선을 방정식으로 표현할 수 있다."],["[12기하01-02]","타원의 뜻을 알고, 타원을 방정식으로 표현할 수 있다."],["[12기하01-03]","쌍곡선의 뜻을 알고, 쌍곡선을 방정식으로 표현할 수 있다."],["[12기하01-04]","이차곡선의 접선의 방정식을 구할 수 있다."]]},{"n":"공간도형과 공간좌표","s":[["[12기하02-01]","직선과 직선, 직선과 평면, 평면과 평면의 위치 관계에 대한 간단한 증명을 할 수 있다."],["[12기하02-02]","삼수선 정리를 이해하고, 이를 활용하여 문제를 해결할 수 있다."],["[12기하02-03]","도형의 정사영의 뜻을 알고, 도형과 정사영의 관계를 탐구할 수 있다."],["[12기하02-04]","좌표공간에서 두 점 사이의 거리와 선분의 내분점의 좌표를 구할 수 있다."],["[12기하02-05]","구를 방정식으로 표현할 수 있다."]]},{"n":"벡터","s":[["[12기하03-01]","벡터의 뜻을 알고, 벡터의 덧셈, 뺄셈, 실수배를 할 수 있다."],["[12기하03-02]","위치벡터의 뜻을 알고, 벡터와 좌표를 대응시켜 표현할 수 있다."],["[12기하03-03]","내적의 뜻을 알고, 두 벡터의 내적을 구할 수 있다."],["[12기하03-04]","벡터를 이용하여 직선의 방정식을 구할 수 있다."],["[12기하03-05]","좌표공간에서 벡터를 이용하여 평면의 방정식과 구의 방정식을 구할 수 있다."]]}]},{"key":"12경수","name":"경제 수학","track":"진로 선택","units":[{"n":"수와 경제","s":[["[12경수01-01]","통계 자료를 활용하여 경제지표의 의미를 이해하고, 경제지표의 변화를 설명할 수 있다."],["[12경수01-02]","환율과 관련된 실생활 문제를 해결할 수 있다."],["[12경수01-03]","세금과 관련된 실생활 문제를 해결할 수 있다."],["[12경수01-04]","단리와 복리를 이용하여 이자와 원리합계를 구하고, 미래에 받을 금액의 현재가치를 구할 수 있다."],["[12경수01-05]","연금의 뜻을 알고, 연금의 현재가치를 구할 수 있다."]]},{"n":"함수와 경제","s":[["[12경수02-01]","여러 가지 경제 현상을 함수로 나타낼 수 있다."],["[12경수02-02]","함수와 그래프를 활용하여 수요곡선과 공급곡선의 의미를 탐구하고 이해한다."],["[12경수02-03]","효용의 의미를 이해하고, 효용을 함수와 그래프로 나타낼 수 있다."],["[12경수02-04]","수요와 공급의 상호 작용에 의해 균형가격이 결정되는 경제 현상을 설명할 수 있다."],["[12경수02-05]","세금과 소득의 변화가 균형가격에 미치는 영향을 탐구하고 이해한다."],["[12경수02-06]","부등식의 영역의 개념을 이해하고, 이를 활용하여 경제 현상의 문제를 해결할 수 있다."]]},{"n":"행렬과 경제","s":[["[12경수03-01]","여러 가지 경제 현상을 행렬로 나타내고, 연산할 수 있다."],["[12경수03-02]","역행렬의 뜻을 알고, 2×2 행렬의 역행렬을 구할 수 있다."],["[12경수03-03]","행렬의 연산과 역행렬을 활용하여 경제 현상의 문제를 해결할 수 있다."]]},{"n":"미분과 경제","s":[["[12경수04-01]","미분의 개념을 이해하고 경제 현상을 나타내는 함수를 미분할 수 있다."],["[12경수04-02]","미분을 이용하여 그래프의 개형을 탐구하고 해석할 수 있다."],["[12경수04-03]","미분을 활용하여 탄력성의 의미를 탐구하고 이해한다."],["[12경수04-04]","미분을 활용하여 경제 현상의 최적화 문제를 해결할 수 있다."]]}]},{"key":"12인수","name":"인공지능 수학","track":"진로 선택","units":[{"n":"인공지능과 빅데이터","s":[["[12인수01-01]","인공지능의 개념을 이해하고 학습 방식을 수학적으로 해석할 수 있다."],["[12인수01-02]","인공지능에서 수학을 활용한 역사적 사례를 탐구하고 설명할 수 있다."],["[12인수01-03]","빅데이터의 개념과 특성을 알고 인공지능에서 빅데이터를 활용한 사례를 찾을 수 있다."]]},{"n":"텍스트 데이터 처리","s":[["[12인수02-01]","집합과 벡터를 이용하여 텍스트 데이터를 목적에 맞게 표현할 수 있다."],["[12인수02-02]","빈도수 벡터를 이용하여 텍스트 데이터를 요약하고 유용한 정보를 추출할 수 있다."],["[12인수02-03]","인공지능이 텍스트를 특성에 따라 분석하는 수학적 방법을 설명할 수 있다."]]},{"n":"이미지 데이터 처리","s":[["[12인수03-01]","행렬을 이용하여 이미지 데이터를 목적에 맞게 표현할 수 있다."],["[12인수03-02]","행렬의 연산을 이용하여 이미지 데이터를 다양하게 변환할 수 있다."],["[12인수03-03]","인공지능이 이미지를 자동으로 분류하는 수학적 방법을 설명할 수 있다."]]},{"n":"예측과 최적화","s":[["[12인수04-01]","데이터를 분석하여 사건이 일어날 확률을 구하고 이를 예측에 이용할 수 있다."],["[12인수04-02]","공학 도구를 사용하여 데이터의 경향성을 추세선으로 나타내고 이를 예측에 이용할 수 있다."],["[12인수04-03]","손실함수를 이해하고 최적화된 추세선을 찾을 수 있다."],["[12인수04-04]","경사하강법을 이해하고 최적화된 예측을 위한 인공지능의 학습 방법을 설명할 수 있다."]]},{"n":"인공지능과 수학 탐구","s":[["[12인수05-01]","수학적 원리를 이용하여 인공지능이 실생활 문제를 합리적으로 해결하는 사례를 찾을 수 있다."],["[12인수05-02]","인공지능과 관련된 수학 주제를 선정하여 탐구할 수 있다."]]}]},{"key":"12직수","name":"직무 수학","track":"진로 선택","units":[{"n":"수와 연산","s":[["[12직수01-01]","직무 상황에서 수 개념과 사칙연산의 문제를 해결하고 그 유용성을 인식할 수 있다."],["[12직수01-02]","큰 수를 어림하여 문제를 해결하고, 어림값을 이용하여 수의 크기를 비교할 수 있다."],["[12직수01-03]","시간, 길이, 무게, 들이의 표준 단위를 알고, 단위를 환산할 수 있다."]]},{"n":"변화와 관계","s":[["[12직수02-01]","비의 개념을 직무 상황에 연결하여 적용할 수 있다."],["[12직수02-02]","비율을 백분율로 표현할 수 있고 직무 상황에 연결하여 적용할 수 있다."],["[12직수02-03]","두 양 사이의 대응 관계를 나타낸 표에서 규칙을 찾아 설명할 수 있다."],["[12직수02-04]","증가와 감소, 주기적 변화 등의 관계를 나타내는 그래프를 설명할 수 있다."],["[12직수02-05]","일차방정식 또는 일차부등식을 활용하여 직무 상황의 문제를 해결할 수 있다."]]},{"n":"도형과 측정","s":[["[12직수03-01]","입체도형의 겨냥도와 전개도를 그릴 수 있고, 겨냥도와 전개도를 이용하여 입체도형의 모양을 만들 수 있다."],["[12직수03-02]","입체도형의 위, 앞, 옆에서 본 모양을 표현할 수 있고, 이러한 표현을 보고 입체 도형의 모양을 판별할 수 있다."],["[12직수03-03]","도형의 이동, 합동과 닮음을 직무 상황에 연결하여 문제를 해결할 수 있다."],["[12직수03-04]","직무 상황에서 나타나는 평면도형의 둘레와 넓이를 구할 수 있다."],["[12직수03-05]","직무 상황에서 나타나는 입체도형의 겉넓이와 부피를 구할 수 있다."]]},{"n":"자료와 가능성","s":[["[12직수04-01]","직무 상황에서 경우의 수를 구할 수 있다."],["[12직수04-02]","어떤 현상이 나타날 가능성을 수치화하여 설명할 수 있다."],["[12직수04-03]","직무 상황의 자료를 목적에 맞게 표와 그래프로 정리할 수 있다."],["[12직수04-04]","직무 상황의 다양한 표와 그래프를 해석할 수 있다."],["[12직수04-05]","다양한 자료의 특성을 파악하여, 직무 목적에 적합한 표나 그래프로 나타내고 합리적인 의사 결정을 할 수 있다."]]}]},{"key":"12수문","name":"수학과 문화","track":"융합 선택","units":[{"n":"예술과 수학","s":[["[12수문01-01]","음악과 관련된 수학적 내용을 조사하고, 관련 활동을 수행할 수 있다."],["[12수문01-02]","미술과 관련된 수학적 내용을 조사하고, 관련 활동을 수행할 수 있다."],["[12수문01-03]","문학과 관련된 수학적 내용을 조사하고, 관련 활동을 수행할 수 있다."],["[12수문01-04]","영화와 관련된 수학적 내용을 조사하고, 관련 활동을 수행할 수 있다."]]},{"n":"생활과 수학","s":[["[12수문02-01]","스포츠와 관련된 수학적 내용을 조사하여 그 유용성을 인식할 수 있다."],["[12수문02-02]","게임과 관련된 수학적 내용을 조사하고 관련 활동을 수행할 수 있다."],["[12수문02-03]","디지털 기술에 활용된 수학적 내용을 조사하여 설명할 수 있다."],["[12수문02-04]","투표와 관련된 수학적 내용을 조사하고 이를 활용하여 합리적 의사 결정을 위한 방법을 제안할 수 있다."]]},{"n":"사회와 수학","s":[["[12수문03-01]","민속 수학과 건축 양식 속에 나타난 수학적 원리에 대해 탐구하고 문화 다양성을 이해한다."],["[12수문03-02]","점자표에 사용된 수학적 원리에 대해 탐구하고 이를 활용하여 산출물을 설계할 수 있다."],["[12수문03-03]","대중매체로부터 얻은 데이터를 정리, 분석하여 그 의미와 가치를 해석할 수 있다."],["[12수문03-04]","가치소비를 위한 의사 결정 방법을 탐구하고 실천 방법을 제시할 수 있다."]]},{"n":"환경과 수학","s":[["[12수문04-01]","식생활과 관련된 문제를 수학적으로 분석하고 이를 개선하기 위한 방법을 제안할 수 있다."],["[12수문04-02]","대기 오염과 관련된 문제를 수학적으로 분석하고 이를 개선하기 위한 방법을 제안할 수 있다."],["[12수문04-03]","사막화 현상과 관련된 문제를 수학적으로 분석하고 이를 개선하기 위한 방법을 제안 할 수 있다."],["[12수문04-04]","생물 다양성과 생명권 관련 자료를 수학적으로 분석하고 이를 통해 생태 감수성을 함양할 수 있다."]]}]},{"key":"12실통","name":"실용 통계","track":"융합 선택","units":[{"n":"통계와 통계적 문제","s":[["[12실통01-01]","통계와 통계적 방법의 유용성과 필요성을 인식할 수 있다."],["[12실통01-02]","통계적 문제해결 과정을 이해하고 각 단계의 역할을 설명할 수 있다."],["[12실통01-03]","모집단과 표본의 뜻을 알고, 표본추출의 방법을 이해하여 문제 상황에 맞는 방법을 선택할 수 있다."]]},{"n":"자료의 수집과 정리","s":[["[12실통02-01]","자료의 종류를 알고 설명할 수 있다."],["[12실통02-02]","자료의 수집 방법을 이해하고 문제 상황에 맞는 자료 수집 방법을 선택할 수 있다."],["[12실통02-03]","그래프의 종류를 알고 자료의 특성을 나타내는 적절한 그래프를 그릴 수 있다."],["[12실통02-04]","대푯값과 산포도의 종류를 알고 자료의 특성을 나타내는 값으로 요약할 수 있다."]]},{"n":"자료의 분석","s":[["[12실통03-01]","정규분포와 t 분포를 공학 도구를 이용하여 탐구할 수 있다."],["[12실통03-02]","실생활에서 공학 도구를 이용하여 모평균을 추정할 수 있다."],["[12실통03-03]","실생활에서 공학 도구를 이용하여 모비율을 추정할 수 있다."],["[12실통03-04]","가설검정을 이해하고, 실생활에서 공학 도구를 이용하여 가설을 검정할 수 있다."]]},{"n":"통계적 탐구","s":[["[12실통04-01]","실생활에서 통계적 탐구 과정에 따라 문제를 해결하고 합리적인 의사 결정을 할 수 있다."],["[12실통04-02]","통계적 탐구 과정과 그 결과를 비판적으로 성찰할 수 있다."]]}]},{"key":"12수과","name":"수학과제 탐구","track":"융합 선택","units":[{"n":"과제 탐구의 이해","s":[["[12수과01-01]","수학과제 탐구의 의미와 필요성을 설명할 수 있다."],["[12수과01-02]","올바른 연구 윤리를 이해하고, 탐구의 전 과정에서 이를 준수한다."]]},{"n":"과제 탐구의 방법과 절차","s":[["[12수과02-01]","문헌 조사를 통해 탐구하는 방법과 절차를 이해하고 설명할 수 있다."],["[12수과02-02]","사례 조사를 통해 탐구하는 방법과 절차를 이해하고 설명할 수 있다."],["[12수과02-03]","수학 실험을 통해 탐구하는 방법과 절차를 이해하고 설명할 수 있다."],["[12수과02-04]","개발 연구를 통해 탐구하는 방법과 절차를 이해하고 설명할 수 있다."]]},{"n":"과제 탐구의 실행 및 평가","s":[["[12수과03-01]","여러 가지 현상에서 수학 탐구 주제를 선정하고 탐구 계획을 수립할 수 있다."],["[12수과03-02]","적절한 탐구 방법과 절차에 따라 탐구를 수행할 수 있다."],["[12수과03-03]","탐구 결과를 정리하여 산출물을 만들고 발표할 수 있다."],["[12수과03-04]","탐구 과정과 결과를 반성하고 평가할 수 있다."]]}]}]};
+const GRADE_TRACKS = { 1: ['공통 과목', '공통 과목(대체 이수)'], 2: ['일반 선택', '진로 선택', '융합 선택'], 3: ['일반 선택', '진로 선택', '융합 선택'] };
+
+// ===== JSON 계약 (Gemini responseSchema 형식 · OpenAI용은 호출할 때 JSON Schema로 변환) =====
+const S = { type: 'STRING' };
+const WS_PHASES = ['맥락 만나기', '개념 잇기', '맥락 넓히기'];
+const WS_KINDS = ['상황 해석', '추측과 정당화', '연결 짓기', '설계·적용', '다른 맥락으로 옮기기'];
+const CHECKS = { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+  kind: { type: 'STRING', enum: ['검증 필요', '범위 확인 필요'] }, text: S, reason: S }, required: ['kind', 'text', 'reason'] } };
+const CARD_SCHEMA = {
+  history: { type: 'OBJECT', properties: { problem: S, background: S, story: S, factVsStory: S, checks: CHECKS }, required: ['problem', 'background', 'story', 'factVsStory', 'checks'] },
+  gap: { type: 'OBJECT', properties: {
+    basis: { type: 'STRING', enum: ['교과서 원문 기준', '일반적인 정의 기준'] },
+    intuition: S, formal: S, difficulties: { type: 'ARRAY', items: S }, bridge: S, checks: CHECKS },
+    required: ['basis', 'intuition', 'formal', 'difficulties', 'bridge', 'checks'] },
+  approach: { type: 'OBJECT', properties: { steps: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+    stage: { type: 'STRING', enum: STAGES }, goal: S, teacherQuestion: S, studentActivity: S, expectedResponse: S, minutes: { type: 'INTEGER' } },
+    required: ['stage', 'goal', 'teacherQuestion', 'studentActivity', 'expectedResponse', 'minutes'] } }, checks: CHECKS }, required: ['steps', 'checks'] },
+  reallife: { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', properties: { situation: S, field: S, mathUse: S }, required: ['situation', 'field', 'mathUse'] } }, checks: CHECKS }, required: ['items', 'checks'] },
+  questions: { type: 'OBJECT', properties: { items: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+    question: S, intent: S, expectedResponse: S, followUp: S, acceptOther: S }, required: ['question', 'intent', 'expectedResponse', 'followUp', 'acceptOther'] } }, checks: CHECKS }, required: ['items', 'checks'] },
+  // 맥락 연결 탐구 활동지: 장면 → 핵심 질문 → 탐구 문항 2(잇기·넓히기) → 과거·오늘·미래 연결 지도 → 성찰
+  worksheet: { type: 'OBJECT', properties: {
+    title: S, objective: S, context: S, bigQuestion: S,
+    tasks: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+      phase: { type: 'STRING', enum: WS_PHASES }, kind: { type: 'STRING', enum: WS_KINDS },
+      prompt: S, hint: S, mode: S, explainSpace: S }, required: ['phase', 'kind', 'prompt', 'hint', 'mode', 'explainSpace'] } },
+    connectionMap: { type: 'OBJECT', properties: { past: S, now: S, future: S }, required: ['past', 'now', 'future'] },
+    reflection: S,
+    teacherAnswers: { type: 'ARRAY', items: S }, lookFor: { type: 'ARRAY', items: S }, checks: CHECKS },
+    required: ['title', 'objective', 'context', 'bigQuestion', 'tasks', 'connectionMap', 'reflection', 'teacherAnswers', 'lookFor', 'checks'] }
+};
+const CARD_KEYS = ['history', 'gap', 'approach', 'reallife', 'questions', 'worksheet'];
+const CARD_TITLE = { history: '① 역사발생적 맥락', gap: '② 교과서 정의와의 간극', approach: '③ 7단계 수업 접근', reallife: '④ 실생활·진로', questions: '⑤ 디딤 질문 3', worksheet: '⑥ 활동지 초안' };
+const RESPONSE_SCHEMA = {
+  type: 'OBJECT',
+  properties: Object.assign({ summary: { type: 'OBJECT', properties: { conditions: S, focus: S }, required: ['conditions', 'focus'] } }, CARD_SCHEMA),
+  required: ['summary'].concat(CARD_KEYS)
+};
+const DEPENDS = { approach: ['questions', 'worksheet'], questions: ['worksheet'], gap: ['questions'] };
+
+// ===== 상태 (메모리에만 보관) =====
+let comboRejected = false;   // 검색 + JSON 형식 지정 조합이 거절된 적이 있는지
+let busy = false, lastResult = null, lastInput = null, lastMeta = null, review = {}, wsView = 'student';
+const pick = { school: '', grade: '', subjectKey: '', unit: '', sub: '', codes: [] };
+const $ = id => document.getElementById(id);
+function el(tag, text, cls) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+// ===== localStorage: 실패해도 다른 저장 방식으로 바꾸지 않는다 =====
+function readKey() { try { return { ok: true, key: localStorage.getItem(KEY_NAME) || '' }; } catch (e) { return { ok: false, key: '' }; } }
+function writeKey(k) { try { localStorage.setItem(KEY_NAME, k); return localStorage.getItem(KEY_NAME) === k; } catch (e) { return false; } }
+function removeKey() { try { localStorage.removeItem(KEY_NAME); return true; } catch (e) { return false; } }
+
+function setProvider(p) {
+  provider = p; lsSet(PROV_NAME, p); KEY_NAME = P().keyName; MODEL = curModel(); comboRejected = false;
+  renderProvider(); renderKeyStatus();
+  if (!busy) $('genBtn').firstChild.textContent = lastResult ? '✦ ' + PV() + '로 다시 생성하기' : '✦ ' + PV() + '로 생성하기';
+}
+function renderProvider() {
+  seg($('provSeg'), Object.keys(PROVIDERS), provider, v => setProvider(v), v => PROVIDERS[v].full);
+  $('modelInput').value = curModel(); $('modelInput').placeholder = P().defModel;
+  $('keyHelp').textContent = P().help + ' · 모델 기본값 ' + P().defModel + ' (바꿀 때만 수정)';
+  $('keyInput').placeholder = P().placeholder;
+  document.querySelectorAll('.pvn').forEach(n => { n.textContent = PV(); });
+  document.querySelectorAll('.pvf').forEach(n => { n.textContent = P().full; });
+  document.querySelectorAll('.svn').forEach(n => { n.textContent = SV(); });
+}
+function renderKeyStatus() {
+  const r = readKey();
+  $('aiDot').classList.toggle('on', !!(r.ok && r.key));
+  if (!r.ok) { $('aiText').textContent = '키 저장소 사용 불가'; $('keyErr').textContent = '이 브라우저에서 localStorage 사용 불가 · Chrome·Edge 또는 배포 주소로 열기'; $('keyPanel').hidden = false; return; }
+  if (r.key) { $('aiText').textContent = PV() + ' 연결됨 (키 ' + '•'.repeat(4) + r.key.slice(-4) + ')'; $('keyPanel').hidden = true; }
+  else { $('aiText').textContent = PV() + ' 연결 안 됨 · 키 필요'; $('keyPanel').hidden = false; }
+  $('modelLine').textContent = '모델 ' + MODEL + ' · ' + (r.key ? '연결 준비됨' : '키 저장 필요');
+}
+$('modelInput').onchange = () => { const v = $('modelInput').value.trim(); if (/\s/.test(v)) { $('keyErr').textContent = '모델 이름에 공백 불가'; return; } lsSet(P().modelName, v); MODEL = curModel(); renderProvider(); renderKeyStatus(); };
+$('modelReset').onclick = () => { try { localStorage.removeItem(P().modelName); } catch (e) { /* 무시 */ } MODEL = curModel(); renderProvider(); renderKeyStatus(); };
+$('keyBtn').onclick = () => { $('keyPanel').hidden = !$('keyPanel').hidden; if (!$('keyPanel').hidden) $('keyInput').focus(); };
+$('keyShow').onclick = () => { const i = $('keyInput'); i.type = i.type === 'password' ? 'text' : 'password'; $('keyShow').textContent = i.type === 'password' ? '보기' : '가리기'; };
+$('keySave').onclick = () => {
+  const k = $('keyInput').value.trim(); $('keyErr').textContent = '';
+  if (!k) { $('keyErr').textContent = '키 붙여넣은 뒤 저장'; return; }
+  if (/\s/.test(k)) { $('keyErr').textContent = '키 중간에 공백 있음 · 복사한 키 다시 확인'; return; }
+  if (!writeKey(k)) { $('keyErr').textContent = '키 저장 실패 · 브라우저 설정(사이트 데이터 차단, 시크릿 창 제한) 확인'; return; }
+  $('keyInput').value = ''; $('keyInput').type = 'password'; $('keyShow').textContent = '보기';
+  renderKeyStatus(); showMsg('ok', 'API 키 저장 완료 · ' + PV() + ' 연결 준비');
+};
+$('keyDel').onclick = () => { if (confirm('저장된 API 키를 이 브라우저에서 삭제할까요?')) { removeKey(); renderKeyStatus(); showMsg('info', 'API 키 삭제 완료'); } };
+
+function showMsg(kind, text) { const m = $('msg'); m.className = 'show ' + kind; m.textContent = text; }
+function clearMsg() { const m = $('msg'); m.className = ''; m.textContent = ''; }
+
+// ===== 성취기준 고르기 =====
+function seg(box, values, current, onPick, labelFn) {
+  box.textContent = '';
+  values.forEach(v => { const b = el('button', labelFn ? labelFn(v) : v); b.type = 'button'; b.setAttribute('aria-pressed', String(v === current)); b.onclick = () => onPick(v); box.append(b); });
+}
+function subjectsFor(school, grade) {
+  const all = STD[school] || [];
+  if (school !== '고등학교' || !grade) return all;
+  const tracks = GRADE_TRACKS[grade] || [];
+  return all.filter(s => tracks.includes(s.track));
+}
+function curSubject() { return (STD[pick.school] || []).find(s => s.key === pick.subjectKey) || null; }
+function allRows(subj) { return subj ? subj.units.flatMap(u => u.s.map(r => ({ unit: u.n, code: r[0], text: r[1], sub: r[2] || '', lv: r[3] || null }))) : []; }
+
+function renderPicker() {
+  seg($('schoolSeg'), ['중학교', '고등학교'], pick.school, v => { pick.school = v; pick.grade = ''; pick.subjectKey = ''; pick.unit = ''; pick.sub = ''; pick.codes = []; syncPicked(); renderPicker(); });
+  seg($('gradeSeg'), ['1', '2', '3'], pick.grade, v => {
+    pick.grade = v;
+    const list = subjectsFor(pick.school, v);
+    if (!list.find(s => s.key === pick.subjectKey)) { pick.subjectKey = list.length === 1 ? list[0].key : ''; pick.unit = ''; pick.sub = ''; pick.codes = []; }
+    syncPicked(); renderPicker();
+  }, v => v + '학년');
+  $('school').value = pick.school; $('grade').value = pick.grade;
+
+  const sel = $('subjectSel'); sel.textContent = '';
+  const list = subjectsFor(pick.school, pick.grade);
+  const first = el('option', pick.school ? (pick.school === '중학교' ? '수학 (1~3학년군)을 선택' : '과목 선택') : '학교급을 먼저 선택'); first.value = ''; sel.append(first);
+  const groups = {};
+  list.forEach(s => { (groups[s.track] = groups[s.track] || []).push(s); });
+  Object.entries(groups).forEach(([t, arr]) => {
+    const og = document.createElement('optgroup'); og.label = t;
+    arr.forEach(s => { const o = el('option', s.name + (pick.school === '중학교' ? ' (1~3학년군)' : '')); o.value = s.key; og.append(o); });
+    sel.append(og);
+  });
+  sel.value = pick.subjectKey; sel.disabled = !pick.school;
+
+  const subj = curSubject();
+  const uc = $('unitChips'); uc.textContent = '';
+  if (subj) subj.units.forEach(u => { const c = el('button', u.n, 'chip'); c.type = 'button'; c.setAttribute('aria-pressed', String(u.n === pick.unit)); c.onclick = () => { pick.unit = pick.unit === u.n ? '' : u.n; pick.sub = ''; renderPicker(); syncUnitField(); }; uc.append(c); });
+  else uc.append(el('span', pick.school ? '과목 선택 시 영역 표시' : '학교급 → 학년 → 과목 순서로 선택', 'hint'));
+
+  const rows = allRows(subj).filter(r => !pick.unit || r.unit === pick.unit);
+  const subs = [...new Set(rows.map(r => r.sub).filter(Boolean))];
+  $('subWrap').hidden = !subs.length || !pick.unit;
+  const sc = $('subChips'); sc.textContent = '';
+  subs.forEach(s => { const c = el('button', s, 'chip'); c.type = 'button'; c.setAttribute('aria-pressed', String(s === pick.sub)); c.onclick = () => { pick.sub = pick.sub === s ? '' : s; renderPicker(); syncUnitField(); }; sc.append(c); });
+
+  const box = $('stdList'); box.textContent = '';
+  const shown = rows.filter(r => !pick.sub || r.sub === pick.sub);
+  shown.forEach(r => {
+    const on = pick.codes.includes(r.code);
+    const lab = el('label', null, 'std' + (on ? ' on' : ''));
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = on;
+    cb.onchange = () => { pick.codes = cb.checked ? pick.codes.concat(r.code) : pick.codes.filter(c => c !== r.code); syncPicked(); lab.classList.toggle('on', cb.checked); };
+    const t = el('span'); t.append(el('span', r.code, 'code'), document.createTextNode(r.text)); if (r.lv) t.append(el('span', '성취수준', 'lvtag'));
+    lab.append(cb, t); box.append(lab);
+  });
+  box.hidden = !shown.length;
+  renderSummary();
+}
+$('subjectSel').onchange = () => { pick.subjectKey = $('subjectSel').value; pick.unit = ''; pick.sub = ''; pick.codes = []; syncPicked(); renderPicker(); };
+
+function codeRows() { const subj = curSubject(); const rows = allRows(subj); return pick.codes.map(c => rows.find(r => r.code === c)).filter(Boolean); }
+function syncUnitField() {
+  const subj = curSubject(); if (!subj) return;
+  $('subject').value = subj.name;
+  const parts = [pick.unit, pick.sub].filter(Boolean);
+  if (parts.length && (!$('unit').value.trim() || $('unit').dataset.auto === '1')) { $('unit').value = parts.join(' > '); $('unit').dataset.auto = '1'; }
+  renderSummary();
+}
+function syncPicked() {
+  const subj = curSubject();
+  $('subject').value = subj ? subj.name : '';
+  const rows = codeRows();
+  const box = $('picked'); box.textContent = '';
+  if (!rows.length) box.append(el('span', '선택한 성취기준 없음 · 목록에서 체크(여러 개 가능)', 'none'));
+  else { box.append(el('b', '선택 ' + rows.length + '개 · ')); rows.forEach(r => box.append(el('span', r.code, 'code'))); }
+  if (rows.length) {
+    $('standard').value = rows.map(r => r.code + ' ' + r.text).join('\n'); $('standard').dataset.auto = '1';
+    if (!$('unit').value.trim() || $('unit').dataset.auto === '1') { const r = rows[0]; $('unit').value = [pick.unit || r.unit, pick.sub || r.sub].filter(Boolean).join(' > '); $('unit').dataset.auto = '1'; }
+  } else {
+    // 목록에서 자동으로 넣은 글은 선택을 바꾸면 비운다(직접 입력한 글은 그대로)
+    if ($('standard').dataset.auto === '1') { $('standard').value = ''; $('standard').dataset.auto = ''; }
+    if ($('unit').dataset.auto === '1' && !pick.unit) { $('unit').value = ''; $('unit').dataset.auto = ''; }
+  }
+  const withLv = rows.filter(r => r.lv);
+  $('lvWrap').hidden = !withLv.length;
+  if (!withLv.length) $('levelTarget').value = '';
+  renderLevelDesc();
+  renderSummary();
+}
+function renderLevelDesc() {
+  const box = $('lvDesc'); box.textContent = '';
+  const lv = $('levelTarget').value; if (!lv) return;
+  const i = 'ABCDE'.indexOf(lv);
+  codeRows().filter(r => r.lv).forEach(r => { const d = el('div', null, 'lvbox'); d.append(el('b', r.code + ' 성취수준 ' + lv + ' · '), document.createTextNode(r.lv[i])); box.append(d); });
+}
+$('levelTarget').onchange = () => { renderLevelDesc(); renderSummary(); };
+
+function renderSummary() {
+  const box = $('sumBox'); box.textContent = '';
+  const f = readForm();
+  const rows = [['학교급', [f.school, f.grade ? f.grade + '학년' : ''].filter(Boolean).join(' ') || '—'], ['과목', f.subject || '—'], ['단원', f.unit || '—'],
+    ['성취기준', pick.codes.length ? pick.codes.join(' ') : (f.standard ? '직접 입력' : '—')], ['성취수준', f.levelTarget ? f.levelTarget + ' 수준 목표' : '—'],
+    ['교과서', f.tbAnalysis ? '분석 반영' + (f.tbSendPdf ? ' + PDF 원본' : '') : f.tbSendPdf ? 'PDF 원본' : tb.data ? 'PDF 올림 · 분석 전' : '—'],
+    ['시간', f.minutes ? f.lessonNo + '차시 · ' + f.minutes + '분' : '—']];
+  rows.forEach(([a, b]) => { const r = el('div', null, 'sumrow'); r.append(el('span', a), el('span', b)); box.append(r); });
+}
+['unit', 'standard', 'lessonNo', 'minutes', 'students', 'conditions'].forEach(id => $(id).addEventListener('input', renderSummary));
+['unit', 'standard'].forEach(id => $(id).addEventListener('input', () => { $(id).dataset.auto = ''; }));
+
+// ===== 입력 =====
+const FIELDS = ['school', 'grade', 'subject', 'unit', 'standard', 'levelTarget', 'lessonNo', 'minutes', 'totalLessons', 'students', 'conditions', 'textbook'];
+const REQUIRED = { school: '학교급 선택 필요', subject: '과목 선택 필요', unit: '단원 입력 필요', standard: '성취기준 선택 또는 입력 필요',
+  lessonNo: '이번 차시(숫자) 입력 필요', minutes: '수업 시간(분) 입력 필요', students: "학생 상황 입력 필요 · 모르면 '미파악'", conditions: "수업 조건 입력 필요 · 없으면 '특별한 조건 없음'" };
+function readForm() {
+  const f = {}; FIELDS.forEach(id => { f[id] = ($(id).value || '').trim(); });
+  f.useSearch = $('useSearch').checked; f.codes = pick.codes.slice(); f.subjectKey = pick.subjectKey;
+  f.tbAnalysis = $('tbUse').checked && tb.analysis ? tb.analysis : null;
+  f.tbName = tb.name || (tb.analysis && tb.analysis.fileName) || '';
+  f.tbSendPdf = $('tbSendPdf').checked && !!tb.data;
+  return f;
+}
+function pdfParts(f) { return f && f.tbSendPdf && tb.data ? [{ inlineData: { mimeType: 'application/pdf', data: tb.data } }] : []; }
+function validateForm(f) {
+  let first = null;
+  for (const id of Object.keys(REQUIRED)) {
+    let bad = !f[id];
+    if (!bad && id === 'lessonNo') bad = !(Number(f[id]) >= 1);
+    if (!bad && id === 'minutes') bad = !(Number(f[id]) >= 10 && Number(f[id]) <= 200);
+    const box = document.querySelector('.err[data-for="' + id + '"]');
+    if (box) box.textContent = bad ? (id === 'minutes' && f[id] ? '수업 시간은 10~200분' : REQUIRED[id]) : '';
+    const target = id === 'school' ? $('schoolSeg') : id === 'subject' ? $('subjectSel') : $(id);
+    target.classList.toggle('invalid', bad);
+    if (bad && !first) first = target;
+  }
+  if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  return !first;
+}
+
+// ===== 요청 메시지 =====
+function levelLines(f) {
+  if (!f.levelTarget) return [];
+  const i = 'ABCDE'.indexOf(f.levelTarget);
+  const rows = codeRows().filter(r => r.lv);
+  return rows.length ? ['목표 성취수준(' + f.levelTarget + '): ' + rows.map(r => r.code + ' ' + r.lv[i]).join(' / ')] : [];
+}
+function lessonInfo(f) {
+  return ['[수업 정보]', '학교급·학년: ' + f.school + (f.grade ? ' ' + f.grade + '학년' : ''), '과목: ' + f.subject, '단원: ' + f.unit,
+    '성취기준(2022 개정): ' + f.standard.replace(/\n/g, ' / ')].concat(levelLines(f)).concat([
+    '차시: ' + f.lessonNo + '차시' + (f.totalLessons ? ' / 단원 전체 ' + f.totalLessons + '차시' : '') + ' · 수업 시간 ' + f.minutes + '분',
+    '학생 상황: ' + f.students, '수업 조건: ' + f.conditions, '교과서 정의·설명 원문: ' + (f.textbook || '제공되지 않음')]).concat(tbLines(f)).join('\n');
+}
+function tbLines(f) {
+  const a = f.tbAnalysis; if (!a) return f.tbSendPdf ? ['교과서 PDF: 첨부함(교사가 올린 해당 단원 쪽)'] : [];
+  return ['[교과서 분석 · 교사가 올린 PDF' + (f.tbName ? ' ' + f.tbName : '') + ']', '범위: ' + a.scope,
+    '핵심 정의: ' + a.definitions.map(d => d.term + ' — ' + d.text + ' (' + d.page + ')').join(' / '),
+    '전개 순서: ' + a.flow.join(' → '),
+    '예제: ' + a.examples.map(e => e.title + ': ' + e.point + ' (' + e.page + ')').join(' / '),
+    '용어·표기 주의: ' + (a.cautions.join(' / ') || '없음'),
+    '성취기준과의 연결: ' + a.alignment].concat(f.tbSendPdf ? ['교과서 PDF 원본도 첨부함'] : []);
+}
+function rules(f) {
+  return ['[작성 조건]',
+    '- 한 차시(' + f.minutes + '분) 수업 초안을 한국어로 작성한다.',
+    '- approach.steps는 만나기, 잇기, 펼치기, 다지기, 살피기, 넓히기, 나누기 순서로 정확히 7개이며 minutes 합계는 정확히 ' + f.minutes + '이다.',
+    '- questions.items는 정확히 3개이며 선수 개념에서 목표 개념으로 이어진다. question에는 정답을 쓰지 않고 점검 질문으로 쓴다. acceptOther에는 다른 옳은 풀이를 인정하는 문장을 쓴다.',
+    '- 교과서 원문이 제공되지 않았으면 gap.basis는 "일반적인 정의 기준"으로 하고 특정 교과서 서술을 확인한 것처럼 쓰지 않는다.',
+    '- history.factVsStory에는 역사적 사실과 수업을 위해 재구성한 상황을 구분해 적는다.',
+    '- 성취기준 코드는 입력된 것만 쓰고 새로 만들지 않는다. 입력한 성취기준 범위를 넘는 내용은 "범위 확인 필요"로 표시한다.',
+    (f.levelTarget ? '- 활동과 디딤 질문의 난이도는 목표 성취수준 ' + f.levelTarget + '에 맞춘다.' : ''),
+    (f.tbAnalysis || f.tbSendPdf ? '- 교과서 자료가 있으므로 gap.basis는 "교과서 원문 기준"으로 하고, ② 카드·7단계 발문·활동지를 교과서의 정의·용어·예제 흐름에 맞춘다. 교과서 쪽 번호를 근거로 적고, 교과서와 다른 정의나 기호를 쓰면 "범위 확인 필요"로 표시한다.' : ''),
+    '- worksheet는 "맥락 연결 탐구 활동지"다. 수치를 읽거나 표·그래프로 옮기기만 하는 문항, 같은 계산을 반복하는 문항은 만들지 않는다.',
+    '  · title: 학생에게 던지는 질문형 제목. context: ① 역사 맥락이나 ④ 실생활·진로 가운데 하나를 학생이 그 자리에 들어가 보는 장면으로 3~4문장. bigQuestion: 그 장면에서 이 개념이 왜 필요한지 묻는 핵심 질문 하나.',
+    '  · tasks는 정확히 2개. 첫째는 phase "맥락 만나기" 또는 "개념 잇기"(kind: 상황 해석·추측과 정당화·연결 짓기 중), 둘째는 phase "맥락 넓히기"(kind: 설계·적용 또는 다른 맥락으로 옮기기). 각 문항은 학생이 이유를 말하거나, 추측을 세워 확인하거나, 다른 상황으로 옮겨 보게 한다.',
+    '  · hint: 정답을 담지 않은 디딤 힌트 한 줄. mode: 개인·짝·모둠 중 하나와 표현 방식(말·그림·식·표 중 자유 선택 등). explainSpace: 학생이 무엇을 쓰는 칸인지.',
+    '  · connectionMap: past(이 개념이 생겨난 역사적 장면), now(이번 차시에 배우는 개념), future(다음에 배울 개념이나 진로)를 학생이 빈칸으로 채우는 미완성 문장으로. reflection: "이 개념이 없었다면?"처럼 맥락을 돌아보는 질문 한 문장.',
+    '  · approach의 7단계, questions의 디딤 질문과 흐름이 이어지게 한다. 교사용 예시 답안은 teacherAnswers에, 수업 중 관찰할 점(평가 관점)은 lookFor에만 적는다.',
+    '- 학생 상황과 수업 조건(인원·기기·교구)을 활동과 발문에 반영한다.',
+    (f.useSearch ? '- ' + SV() + '으로 역사적 사실과 실생활 사례의 근거를 확인하고, 검색으로 확인하지 못한 사실은 "자료 없음" 또는 "검증 필요"로 둔다.' : ''),
+    '- 각 카드의 checks: 인물·연도·출처·실제 활용 사례·수학적 주장이 들어간 문장은 kind "검증 필요"로, 입력한 성취기준 범위를 벗어난다고 판단한 내용은 kind "범위 확인 필요"로, 해당 문장(text)과 확인할 이유(reason)를 적는다. 없으면 빈 배열.'
+  ].filter(Boolean).join('\n');
+}
+function buildUserMessage(f) { return lessonInfo(f) + '\n\n' + rules(f); }
+function buildCardMessage(f, k, easier) {
+  const others = {}; CARD_KEYS.forEach(x => { if (x !== k) others[x] = lastResult[x]; });
+  return lessonInfo(f) + '\n\n' + rules(f) + '\n\n[다시 작성할 카드]\n' + CARD_TITLE[k] + ' (필드: ' + k + ')만 새로 작성한다. ' +
+    (easier ? '같은 목표를 유지하되 학생 상황에 맞춰 더 쉬운 말과 더 작은 단계로 바꾼다. ' : '기존과 다른 관점으로 새로 작성한다. ') +
+    '아래 다른 카드들과 내용이 이어지게 한다.\n[유지되는 다른 카드]\n' + JSON.stringify(others) + '\n[현재 카드]\n' + JSON.stringify(lastResult[k]);
+}
+
+// ===== AI 호출(Gemini · OpenAI): 키는 요청 헤더로만 전달 · 검색 연동은 실패하면 단계적으로 물러난다 =====
+function skeleton(s) {
+  if (s.type === 'OBJECT') { const o = {}; Object.keys(s.properties).forEach(k => { o[k] = skeleton(s.properties[k]); }); return o; }
+  if (s.type === 'ARRAY') return [skeleton(s.items)];
+  if (s.enum) return s.enum.join('|');
+  return s.type === 'INTEGER' ? 0 : '';
+}
+async function post(key, body) {
+  const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const isOA = provider === 'openai';
+  const url = isOA ? 'https://api.openai.com/v1/responses' : 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(MODEL) + ':generateContent';
+  const headers = isOA ? { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key } : { 'Content-Type': 'application/json', 'x-goog-api-key': key };
+  try { return await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ctrl.signal }); }
+  catch (e) { throw appError(e.name === 'AbortError' ? 'timeout' : 'network'); }
+  finally { clearTimeout(timer); }
+}
+async function callGemini(key, userText, schema, useSearch, extraParts, sysText) {
+  MODEL = curModel();
+  if (provider === 'openai') return callOpenAI(key, userText, schema, useSearch, extraParts || [], sysText);
+  extraParts = extraParts || [];
+  const base = { systemInstruction: { parts: [{ text: sysText || SYSTEM_INSTRUCTION }] } };
+  const tries = useSearch
+    ? [{ search: true, schema: true }, { search: true, schema: false }, { search: false, schema: true }].filter(t => !(t.search && t.schema && comboRejected))
+    : [{ search: false, schema: true }];
+  let lastErr = null;
+  for (const t of tries) {
+    const text = t.schema ? userText : userText + '\n\n[출력 형식]\n코드블록 없이 아래 구조의 JSON 객체 하나만 출력한다.\n' + JSON.stringify(skeleton(schema));
+    const body = Object.assign({}, base, { contents: [{ role: 'user', parts: extraParts.concat([{ text }]) }], generationConfig: { maxOutputTokens: 16384 } });
+    if (t.schema) { body.generationConfig.responseMimeType = 'application/json'; body.generationConfig.responseSchema = schema; }
+    if (t.search) body.tools = [{ google_search: {} }];
+    const res = await post(key, body);
+    let data = null; try { data = await res.json(); } catch (e) { data = null; }
+    if (!res.ok) {
+      const apiMsg = (data && data.error && data.error.message) || ''; const apiStatus = (data && data.error && data.error.status) || '';
+      if (res.status === 429 || apiStatus === 'RESOURCE_EXHAUSTED') throw appError('quota');
+      if (/API key|API_KEY/i.test(apiMsg) || res.status === 401) throw appError('auth');
+      if (res.status === 404) throw appError('model');
+      if (res.status >= 500) throw appError('server');
+      if (res.status === 413 || (extraParts.length && res.status === 400 && /pdf|document|inline|payload|size|mime/i.test(apiMsg))) throw appError('pdf');
+      // 검색+형식 지정 조합이 거절되면 다음 방식으로 한 번씩만 다시 시도
+      if ((res.status === 400 || res.status === 403) && tries.length > 1 && t.search) {
+        if (t.schema && res.status === 400) comboRejected = true;   // 이번 접속 동안은 이 조합을 다시 시도하지 않음
+        lastErr = appError(res.status === 403 ? 'auth' : 'request', res.status); continue;
+      }
+      if (res.status === 403) throw appError('auth');
+      throw appError('request', res.status);
+    }
+    if (!data) throw appError('empty');
+    if (data.promptFeedback && data.promptFeedback.blockReason) throw appError('blocked');
+    const cand = data.candidates && data.candidates[0];
+    if (!cand) throw appError('empty');
+    if (cand.finishReason === 'SAFETY' || cand.finishReason === 'PROHIBITED_CONTENT') throw appError('blocked');
+    let out = ((cand.content && cand.content.parts) || []).map(p => p.text || '').join('');
+    if (!out.trim()) throw appError(cand.finishReason === 'MAX_TOKENS' ? 'cut' : 'empty');
+    if (!t.schema) { out = out.replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, ''); const a = out.indexOf('{'), b = out.lastIndexOf('}'); if (a >= 0 && b > a) out = out.slice(a, b + 1); }
+    let obj; try { obj = JSON.parse(out); } catch (e) { throw appError(cand.finishReason === 'MAX_TOKENS' ? 'cut' : 'json'); }
+    return { obj, grounding: cand.groundingMetadata || null, searchUsed: t.search, searchDropped: useSearch && !t.search };
+  }
+  throw lastErr || appError('request');
+}
+// ----- OpenAI(Responses API) -----
+// Gemini 형식 스키마(type: 'OBJECT' 등) → JSON Schema. 모든 속성이 required면 strict 모드 사용
+function toJsonSchema(s, st) {
+  const o = {};
+  if (s.type) o.type = String(s.type).toLowerCase();
+  if (s.description) o.description = s.description;
+  if (s.enum) o.enum = s.enum.slice();
+  if (o.type === 'object') {
+    const props = s.properties || {}; const keys = Object.keys(props);
+    o.properties = {}; keys.forEach(k => { o.properties[k] = toJsonSchema(props[k], st); });
+    o.required = (s.required || []).slice(); o.additionalProperties = false;
+    if (keys.some(k => !o.required.includes(k))) st.strict = false;
+  }
+  if (o.type === 'array') {
+    o.items = s.items ? toJsonSchema(s.items, st) : { type: 'string' };
+    if (s.minItems != null) { o.minItems = Number(s.minItems); st.strict = false; }
+    if (s.maxItems != null) { o.maxItems = Number(s.maxItems); st.strict = false; }
+  }
+  if (s.nullable) { o.type = [o.type, 'null']; }
+  return o;
+}
+function oaContent(extraParts, text) {
+  const c = [];
+  extraParts.forEach((p, i) => {
+    if (p.inlineData && p.inlineData.mimeType === 'application/pdf') c.push({ type: 'input_file', filename: 'textbook' + (i ? i : '') + '.pdf', file_data: 'data:application/pdf;base64,' + p.inlineData.data });
+    else if (p.inlineData) c.push({ type: 'input_image', image_url: 'data:' + p.inlineData.mimeType + ';base64,' + p.inlineData.data });
+    else if (p.text) c.push({ type: 'input_text', text: p.text });
+  });
+  c.push({ type: 'input_text', text });
+  return c;
+}
+async function callOpenAI(key, userText, schema, useSearch, extraParts, sysText) {
+  const st = { strict: true }; const js = toJsonSchema(schema, st);
+  const reasoning = /^(gpt-5|o\d)/i.test(MODEL);
+  const tries = useSearch
+    ? [{ search: true, schema: true }, { search: true, schema: false }, { search: false, schema: true }].filter(t => !(t.search && t.schema && comboRejected))
+    : [{ search: false, schema: true }];
+  let lastErr = null;
+  for (const t of tries) {
+    const text = t.schema ? userText : userText + '\n\n[출력 형식]\n코드블록 없이 아래 구조의 JSON 객체 하나만 출력한다.\n' + JSON.stringify(skeleton(schema));
+    const body = { model: MODEL, instructions: sysText || SYSTEM_INSTRUCTION, input: [{ role: 'user', content: oaContent(extraParts, text) }], max_output_tokens: reasoning ? 32000 : 16384, store: false };
+    if (reasoning) body.reasoning = { effort: 'low' };
+    if (t.schema) body.text = { format: { type: 'json_schema', name: 'sumaek_output', schema: js, strict: st.strict } };
+    if (t.search) body.tools = [{ type: 'web_search' }];
+    const res = await post(key, body);
+    let data = null; try { data = await res.json(); } catch (e) { data = null; }
+    if (!res.ok) {
+      const er = (data && data.error) || {}; const apiMsg = er.message || ''; const apiCode = er.code || er.type || '';
+      if (res.status === 429 || /insufficient_quota|rate_limit/i.test(apiCode)) throw appError('quota');
+      if (res.status === 401 || /invalid_api_key/i.test(apiCode)) throw appError('auth');
+      if (res.status === 404 || /model_not_found/i.test(apiCode) || /model .*(does not exist|not found)/i.test(apiMsg)) throw appError('model');
+      if (res.status >= 500) throw appError('server');
+      if (res.status === 413 || (extraParts.length && res.status === 400 && /pdf|file|document|payload|size|mime/i.test(apiMsg))) throw appError('pdf');
+      if ((res.status === 400 || res.status === 403) && tries.length > 1 && t.search) {
+        if (t.schema && res.status === 400) comboRejected = true;
+        lastErr = appError(res.status === 403 ? 'auth' : 'request', res.status); continue;
+      }
+      if (res.status === 403) throw appError('auth');
+      throw appError('request', res.status);
+    }
+    if (!data) throw appError('empty');
+    const outItems = Array.isArray(data.output) ? data.output : [];
+    const parts = []; const sources = []; const seen = new Set(); const queries = [];
+    outItems.forEach(it => {
+      if (it.type === 'web_search_call' && it.action && it.action.query) queries.push(it.action.query);
+      if (it.type !== 'message') return;
+      (it.content || []).forEach(c => {
+        if (c.type === 'refusal') throw appError('blocked');
+        if (c.type !== 'output_text') return;
+        parts.push(c.text || '');
+        (c.annotations || []).forEach(a => { if (a.type === 'url_citation' && a.url && !seen.has(a.url)) { seen.add(a.url); sources.push({ web: { uri: a.url, title: a.title || a.url } }); } });
+      });
+    });
+    const cut = data.status === 'incomplete' && data.incomplete_details && data.incomplete_details.reason === 'max_output_tokens';
+    if (data.status === 'incomplete' && data.incomplete_details && data.incomplete_details.reason === 'content_filter') throw appError('blocked');
+    let out = parts.join('');
+    if (!out.trim()) throw appError(cut ? 'cut' : 'empty');
+    if (!t.schema) { out = out.replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, ''); const a = out.indexOf('{'), b = out.lastIndexOf('}'); if (a >= 0 && b > a) out = out.slice(a, b + 1); }
+    let obj; try { obj = JSON.parse(out); } catch (e) { throw appError(cut ? 'cut' : 'json'); }
+    const grounding = sources.length || queries.length ? { groundingChunks: sources, webSearchQueries: queries } : null;
+    return { obj, grounding, searchUsed: t.search, searchDropped: useSearch && !t.search };
+  }
+  throw lastErr || appError('request');
+}
+function appError(code, detail) { const e = new Error(code); e.code = code; e.detail = detail; return e; }
+const ERROR_TEXT = {
+  nokey: 'API 키 없음 · 위쪽 "AI 연결" 칸에 본인 키 붙여넣고 저장',
+  auth: 'API 키 인증 실패\n· 상단 [키 관리]에서 선택한 AI(Gemini/GPT)와 키 종류가 맞는지 확인\n· AI Studio 또는 OpenAI 플랫폼의 API keys 화면에서 키 상태 확인',
+  quota: '호출 한도 초과 또는 크레딧 부족(429) · 자동 재시도 없음\n· 1분 뒤 다시 누르기 · 검색 연동을 끄면 한도 절약\n· OpenAI는 결제 등록·잔액 확인',
+  network: '네트워크 연결 실패 · 인터넷 연결 확인 후 다시 누르기 · 입력값과 기존 결과 유지',
+  timeout: '응답 시간 초과 · 잠시 뒤 다시 누르기 · 입력값과 기존 결과 유지',
+  server: 'AI 서버 혼잡 · 잠시 뒤 다시 누르기',
+  model: '모델을 찾을 수 없음 · [키 관리]의 모델 이름 확인 · [기본값] 누르면 기본 모델로 복귀',
+  request: '요청 거절 · 입력 줄이기 또는 검색 연동 끄고 다시 시도',
+  empty: '빈 응답 · 다시 누르기',
+  blocked: '안전 정책으로 생성 차단 · 입력 문구 바꿔 다시 시도',
+  cut: '응답이 길어 중간에 끊김 · 다시 누르기 또는 입력 줄이기',
+  json: '응답이 JSON 형식 아님 · 다시 누르기',
+  invalid: '응답 형식 검사 불통과 · 표시하지 않음 · 다시 누르기',
+  pdf: 'AI가 PDF를 받지 못함\n· 큰 파일은 수업할 쪽만 다시 저장(인쇄 → PDF로 저장 → 쪽 범위 지정)\n· 암호가 걸린 PDF는 읽기 불가'
+};
+function errorText(e) {
+  let t = ERROR_TEXT[e.code] || '알 수 없는 오류 · 다시 누르기';
+  if (e.code === 'request' && e.detail) t += ' (HTTP ' + e.detail + ')';
+  if (e.problems) t += '\n· ' + e.problems.slice(0, 5).join('\n· ');
+  if (lastResult && e.code !== 'network' && e.code !== 'timeout') t += '\n이전 결과 유지';
+  return t;
+}
+
+// ===== JSON 계약 검사 (형식 검사만, 사실 검증은 별개) =====
+const isStr = v => typeof v === 'string' && v.trim().length > 0;
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+function checkChecks(p, name, c) {
+  if (!Array.isArray(c)) { p.push(name + ' checks 누락'); return; }
+  c.forEach((x, i) => { if (!isObj(x) || !['검증 필요', '범위 확인 필요'].includes(x.kind) || !isStr(x.text) || !isStr(x.reason)) p.push(name + ' 검증 표시 ' + (i + 1) + ' 형식 오류'); });
+}
+function validateCard(p, k, c, minutes) {
+  const need = (path, v) => { if (!isStr(v)) p.push(path + ' 누락'); };
+  if (!isObj(c)) { p.push(k + ' 누락'); return; }
+  if (k === 'history') ['problem', 'background', 'story', 'factVsStory'].forEach(x => need('history.' + x, c[x]));
+  if (k === 'gap') { ['basis', 'intuition', 'formal', 'bridge'].forEach(x => need('gap.' + x, c[x])); if (!Array.isArray(c.difficulties) || !c.difficulties.length || !c.difficulties.every(isStr)) p.push('gap.difficulties 누락'); }
+  if (k === 'approach') {
+    const steps = Array.isArray(c.steps) ? c.steps : null;
+    if (!steps) p.push('approach.steps 누락');
+    else {
+      if (steps.length !== 7) p.push('수업 접근 ' + steps.length + '단계(7단계여야 함)');
+      steps.forEach((s, i) => { if (!isObj(s)) { p.push('단계 ' + (i + 1) + ' 형식 오류'); return; }
+        ['stage', 'goal', 'teacherQuestion', 'studentActivity', 'expectedResponse'].forEach(x => need('단계 ' + (i + 1) + ' ' + x, s[x]));
+        if (!Number.isInteger(s.minutes) || s.minutes < 0) p.push('단계 ' + (i + 1) + ' 시간 오류'); });
+      if (steps.length === 7 && steps.some((s, i) => s.stage !== STAGES[i])) p.push('7단계 이름·순서가 출력 규칙과 다름');
+      const sum = steps.reduce((a, s) => a + (Number.isInteger(s.minutes) ? s.minutes : 0), 0);
+      if (sum !== Number(minutes)) p.push('단계 시간 합계 ' + sum + '분(입력 ' + minutes + '분)');
+    }
+  }
+  if (k === 'reallife') { if (!Array.isArray(c.items) || !c.items.length) p.push('reallife 누락'); else c.items.forEach((r, i) => ['situation', 'field', 'mathUse'].forEach(x => need('실생활 ' + (i + 1) + ' ' + x, r && r[x]))); }
+  if (k === 'questions') { if (!Array.isArray(c.items)) p.push('questions 누락'); else { if (c.items.length !== 3) p.push('디딤 질문 ' + c.items.length + '개(3개여야 함)'); c.items.forEach((x, i) => ['question', 'intent', 'expectedResponse', 'followUp', 'acceptOther'].forEach(y => need('디딤 질문 ' + (i + 1) + ' ' + y, x && x[y]))); } }
+  if (k === 'worksheet') {
+    ['title', 'objective', 'context', 'bigQuestion', 'reflection'].forEach(x => need('활동지 ' + x, c[x]));
+    if (!Array.isArray(c.tasks) || c.tasks.length < 2 || c.tasks.length > 3) p.push('활동지 탐구 문항 ' + (Array.isArray(c.tasks) ? c.tasks.length : 0) + '개(2개여야 함)');
+    else c.tasks.forEach((t, i) => {
+      ['prompt', 'hint', 'mode', 'explainSpace'].forEach(x => need('탐구 문항 ' + (i + 1) + ' ' + x, t && t[x]));
+      if (!t || !WS_PHASES.includes(t.phase) || !WS_KINDS.includes(t.kind)) p.push('탐구 문항 ' + (i + 1) + ' 단계·유형 오류');
+    });
+    if (!isObj(c.connectionMap) || !['past', 'now', 'future'].every(x => isStr(c.connectionMap[x]))) p.push('연결 지도 누락');
+    if (!Array.isArray(c.teacherAnswers) || !c.teacherAnswers.every(isStr)) p.push('교사용 예시 답안 누락');
+    if (!Array.isArray(c.lookFor) || !c.lookFor.every(isStr)) p.push('관찰 포인트 누락');
+  }
+  checkChecks(p, CARD_TITLE[k], c.checks);
+}
+function validateResult(o, minutes) {
+  const p = []; if (!isObj(o)) return ['최상위 객체가 아님'];
+  if (!isObj(o.summary) || !isStr(o.summary.conditions) || !isStr(o.summary.focus)) p.push('summary 누락');
+  CARD_KEYS.forEach(k => validateCard(p, k, o[k], minutes)); return p;
+}
+
+// ===== 화면 그리기: AI 문자열은 textContent로만 넣는다 =====
+function para(label, text) { const p = el('p'); p.append(el('strong', label + ' '), document.createTextNode(text)); return p; }
+function list(tag, items) { const l = el(tag); items.forEach(t => l.append(el('li', t))); return l; }
+function badge(kind) { return el('span', kind, 'badge ' + (kind === '검증 필요' ? 'b-verify' : kind === '범위 확인 필요' ? 'b-scope' : 'b-review')); }
+
+function renderSources() {
+  const box = $('sources'); box.textContent = '';
+  const g = lastMeta && lastMeta.grounding;
+  const chunks = g && Array.isArray(g.groundingChunks) ? g.groundingChunks.filter(c => c.web && /^https?:\/\//.test(c.web.uri || '')) : [];
+  if (!chunks.length && !(lastMeta && lastMeta.searchDropped)) { box.hidden = true; return; }
+  box.hidden = false;
+  if (lastMeta.searchDropped) box.append(el('div', SV() + ' 연동 거절 → 검색 없이 생성', 'hint'));
+  if (chunks.length) {
+    box.append(el('b', '웹 검색 근거 ' + chunks.length + '건'), el('span', ' · AI 참고 웹 문서 · 출처가 있어도 교사 확인 필요', 'hint'));
+    const ol = el('ol');
+    chunks.slice(0, 10).forEach(c => { const li = el('li'); const a = el('a', c.web.title || c.web.uri); a.href = c.web.uri; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(a); ol.append(li); });
+    box.append(ol);
+  }
+  const entry = g && g.searchEntryPoint && g.searchEntryPoint.renderedContent;
+  if (entry) { const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox'); f.title = 'Google 검색 제안'; f.srcdoc = entry; box.append(f); }
+}
+function renderCard(k) {
+  const o = lastResult[k];
+  const c = el('article', null, 'card'); c.id = 'card-' + k;
+  const head = el('div', null, 'cardhead'); const h = el('h3', CARD_TITLE[k]); const tools = el('div', null, 'toolbar');
+  const mk = (label, fn) => { const b = el('button', label, 'sbtn'); b.type = 'button'; b.onclick = fn; tools.append(b); };
+  mk('✦ 다시 생성', () => regenCard(k, false)); mk('✦ 더 쉽게', () => regenCard(k, true)); mk('복사', () => copyText(cardText(k), CARD_TITLE[k] + ' 카드 복사 완료'));
+  head.append(h, tools); c.append(head);
+  if (review[k]) { const r = el('div', null, 'review'); r.append(badge('재검토 필요'), document.createTextNode(review[k])); c.append(r); }
+  if (k === 'history') c.append(para('필요해진 문제:', o.problem), para('등장·발전 배경:', o.background), para('도입 이야기:', o.story), para('사실과 재구성 구분:', o.factVsStory));
+  if (k === 'gap') { h.append(el('span', o.basis, 'tag')); c.append(para('학생의 직관:', o.intuition), para('형식적 정의:', o.formal), el('h4', '예상 어려움·오개념'), list('ul', o.difficulties), para('연결 설명:', o.bridge)); }
+  if (k === 'approach') {
+    h.append(el('span', '합계 ' + o.steps.reduce((a, s) => a + s.minutes, 0) + '분', 'tag'));
+    const t = el('table', null, 'steps'); const LABELS = ['단계', '목표', '교사 발문', '학생 활동', '예상 반응', '시간'];
+    const hr = el('tr'); LABELS.forEach(x => hr.append(el('th', x))); t.append(hr);
+    o.steps.forEach(s => { const r = el('tr'); [s.stage, s.goal, s.teacherQuestion, s.studentActivity, s.expectedResponse, s.minutes + '분'].forEach((v, i) => { const td = el('td', v); td.setAttribute('data-label', LABELS[i]); r.append(td); }); t.append(r); });
+    c.append(t);
+  }
+  if (k === 'reallife') o.items.forEach((r, i) => c.append(el('h4', (i + 1) + '. ' + r.situation), para('관련 직업·분야:', r.field), para('수학이 쓰이는 방식:', r.mathUse)));
+  if (k === 'questions') o.items.forEach((q, i) => { c.append(el('h4', 'Q' + (i + 1) + '. ' + q.question), para('의도:', q.intent), para('예상 반응·오개념:', q.expectedResponse), para('후속 발문:', q.followUp)); const a = el('p', null, 'accept'); a.append(el('strong', '다른 풀이 인정: '), document.createTextNode(q.acceptOther)); c.append(a); });
+  if (k === 'worksheet') {
+    const tabs = el('div', null, 'tabs');
+    [['student', '학생용'], ['teacher', '교사용']].forEach(([v, label]) => { const b = el('button', label, 'sbtn'); b.type = 'button'; b.setAttribute('aria-pressed', String(wsView === v)); b.onclick = () => { wsView = v; replaceCard('worksheet'); }; tabs.append(b); });
+    const cp = el('button', (wsView === 'student' ? '학생용' : '교사용') + ' 복사', 'sbtn'); cp.type = 'button'; cp.onclick = () => copyText(worksheetText(wsView), '활동지 복사 완료'); tabs.append(cp);
+    c.append(tabs);
+    const ws = el('div', null, 'ws');
+    const top = el('div', null, 'ws-top'); top.append(el('div', o.title, 'ws-title'), el('div', '학습 목표 · ' + o.objective, 'ws-obj')); ws.append(top);
+    const ctx = el('div', null, 'ws-ctx'); ctx.append(el('div', '탐구 상황', 'ws-lab'), el('p', o.context)); ws.append(ctx);
+    const bq = el('div', null, 'ws-bq'); bq.append(el('span', '핵심 질문', 'ws-lab'), el('div', o.bigQuestion)); ws.append(bq);
+    const grid = el('div', null, 'ws-tasks');
+    o.tasks.forEach((tk, i) => {
+      const t = el('div', null, 'ws-task');
+      const tags = el('div', null, 'ws-tags'); tags.append(el('span', '탐구 ' + (i + 1), 'ws-no'), el('span', tk.phase, 'ws-phase'), el('span', tk.kind, 'ws-kind'));
+      t.append(tags, el('div', tk.prompt, 'ws-prompt'), el('div', '디딤 힌트 · ' + tk.hint, 'ws-hint'), el('div', tk.mode, 'ws-mode'), el('div', tk.explainSpace, 'space'));
+      grid.append(t);
+    });
+    ws.append(grid);
+    const map = el('div', null, 'ws-map'); map.append(el('div', '연결 지도', 'ws-lab'));
+    const row = el('div', null, 'ws-maprow');
+    [['과거', o.connectionMap.past], ['오늘', o.connectionMap.now], ['미래', o.connectionMap.future]].forEach(([lab, txt], i) => {
+      if (i) row.append(el('div', '→', 'ws-arrow'));
+      const b = el('div', null, 'ws-node'); b.append(el('b', lab), el('div', txt)); row.append(b);
+    });
+    map.append(row); ws.append(map);
+    const rf = el('div', null, 'ws-ref'); rf.append(el('span', '돌아보기', 'ws-lab'), el('div', o.reflection), el('div', '', 'ws-line')); ws.append(rf);
+    if (wsView === 'teacher') {
+      const tb = el('div', null, 'teacher-only ws-teacher');
+      tb.append(el('h4', '교사용 예시 답안'), list('ol', o.teacherAnswers), el('h4', '관찰 포인트(평가 관점)'), list('ul', o.lookFor));
+      ws.append(tb);
+    }
+    c.append(ws);
+  }
+  if (o.checks && o.checks.length) { const box = el('div', null, 'checks'); const ul = el('ul'); o.checks.forEach(x => { const li = el('li'); li.append(badge(x.kind), document.createTextNode(x.text), el('div', '확인할 이유: ' + x.reason, 'why')); ul.append(li); }); box.append(ul); c.append(box); }
+  return c;
+}
+function replaceCard(k) { const old = $('card-' + k); const n = renderCard(k); if (old) old.replaceWith(n); else $('cards').append(n); }
+function renderAll() {
+  $('summary').textContent = '입력 조건 요약 · ' + lastResult.summary.conditions + '\n이번 차시 초점 · ' + lastResult.summary.focus;
+  const m = lastMeta || {};
+  $('metaText').textContent = [m.model || MODEL, m.searchUsed ? '웹 검색 연동' : '검색 없음', m.at ? new Date(m.at).toLocaleString('ko-KR') : '', m.sec ? m.sec + '초' : ''].filter(Boolean).join(' · ');
+  renderSources();
+  const box = $('cards'); box.textContent = ''; CARD_KEYS.forEach(k => box.append(renderCard(k)));
+  $('resultPanel').hidden = false;
+  $('wbPanel').hidden = false; renderWb(); renderWk();
+}
+
+// ===== 복사 =====
+function checksText(o) { return (o.checks || []).map(x => '[' + x.kind + '] ' + x.text + ' — ' + x.reason).join('\n'); }
+function worksheetText(view) {
+  const o = lastResult.worksheet;
+  const L = ['활동지 (' + (view === 'student' ? '학생용' : '교사용') + ') · ' + o.title, '학습 목표: ' + o.objective, '', '[탐구 상황] ' + o.context, '[핵심 질문] ' + o.bigQuestion, ''];
+  o.tasks.forEach((t, i) => L.push('탐구 ' + (i + 1) + ' (' + t.phase + ' · ' + t.kind + ') ' + t.prompt, '   디딤 힌트: ' + t.hint, '   활동 방식: ' + t.mode, '   쓰는 칸: ' + t.explainSpace));
+  L.push('', '[연결 지도] 과거: ' + o.connectionMap.past + ' → 오늘: ' + o.connectionMap.now + ' → 미래: ' + o.connectionMap.future, '[돌아보기] ' + o.reflection);
+  if (view === 'teacher') { L.push('', '교사용 예시 답안'); o.teacherAnswers.forEach((a, i) => L.push((i + 1) + ') ' + a)); L.push('관찰 포인트'); o.lookFor.forEach(a => L.push('· ' + a)); }
+  return L.join('\n');
+}
+function cardText(k) {
+  const o = lastResult[k]; const L = [CARD_TITLE[k]];
+  if (k === 'history') L.push('필요해진 문제: ' + o.problem, '등장·발전 배경: ' + o.background, '도입 이야기: ' + o.story, '사실과 재구성 구분: ' + o.factVsStory);
+  if (k === 'gap') L.push('(' + o.basis + ')', '학생의 직관: ' + o.intuition, '형식적 정의: ' + o.formal, '예상 어려움·오개념: ' + o.difficulties.join(' / '), '연결 설명: ' + o.bridge);
+  if (k === 'approach') o.steps.forEach(s => L.push(s.stage + ' (' + s.minutes + '분) 목표: ' + s.goal + ' / 발문: ' + s.teacherQuestion + ' / 활동: ' + s.studentActivity + ' / 예상 반응: ' + s.expectedResponse));
+  if (k === 'reallife') o.items.forEach((r, i) => L.push((i + 1) + '. ' + r.situation + ' / ' + r.field + ' / ' + r.mathUse));
+  if (k === 'questions') o.items.forEach((q, i) => L.push('Q' + (i + 1) + '. ' + q.question, '   의도: ' + q.intent, '   예상 반응·오개념: ' + q.expectedResponse, '   후속 발문: ' + q.followUp, '   다른 풀이 인정: ' + q.acceptOther));
+  if (k === 'worksheet') L.push(worksheetText('teacher'));
+  const c = checksText(o); if (c) L.push(c); return L.join('\n');
+}
+function allText() {
+  const src = (lastMeta && lastMeta.grounding && lastMeta.grounding.groundingChunks || []).filter(c => c.web).map((c, i) => (i + 1) + '. ' + (c.web.title || '') + ' ' + c.web.uri);
+  return ['수맥 설계 도우미 · ' + PV() + '가 생성한 수업 초안(교사 확인 전)', '입력 조건 요약: ' + lastResult.summary.conditions, '이번 차시 초점: ' + lastResult.summary.focus, '']
+    .concat(CARD_KEYS.map(cardText)).concat(src.length ? ['', '검색 근거', ...src] : []).join('\n\n');
+}
+async function copyText(text, okMsg) {
+  try { await navigator.clipboard.writeText(text); showMsg('ok', okMsg); return; } catch (e) { /* 대체 방식 */ }
+  const ta = el('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; } ta.remove();
+  showMsg(ok ? 'ok' : 'error', ok ? okMsg : '복사 실패 · 내용을 직접 선택해 복사');
+}
+
+// ===== 교과서 PDF: 파일은 메모리에만, 분석할 때만 Gemini로 보낸다 =====
+const MAX_PDF = 14 * 1024 * 1024;   // base64로 바뀌면 약 19MB → Gemini 요청 한도(20MB) 안
+const tb = { name: '', size: 0, data: null, analysis: null };
+const TB_SCHEMA = { type: 'OBJECT', properties: {
+  scope: S,
+  definitions: { type: 'ARRAY', items: { type: 'OBJECT', properties: { term: S, text: S, page: S }, required: ['term', 'text', 'page'] } },
+  flow: { type: 'ARRAY', items: S },
+  examples: { type: 'ARRAY', items: { type: 'OBJECT', properties: { title: S, point: S, page: S }, required: ['title', 'point', 'page'] } },
+  cautions: { type: 'ARRAY', items: S },
+  alignment: S
+}, required: ['scope', 'definitions', 'flow', 'examples', 'cautions', 'alignment'] };
+const TB_SYSTEM = '너는 중등 수학 교과서를 분석하는 수업 설계 보조자다. 첨부한 교과서 PDF에 실제로 적힌 내용만 근거로 정리한다. 정의 문장은 PDF에 적힌 그대로 옮기고 쪽 번호를 적는다. PDF에서 찾지 못한 내용은 지어내지 말고 "자료 없음"이라고 쓴다.';
+const fmtMB = n => (n / 1048576).toFixed(1) + 'MB';
+
+function setTbFile(file) {
+  if (!file) return;
+  if (file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)) { showMsg('error', 'PDF 파일만 올리기 가능'); return; }
+  if (file.size > MAX_PDF) { showMsg('error', '파일 크기 ' + fmtMB(file.size) + ' · 14MB 이하로 줄이기\n· 수업할 쪽만 다시 저장: PDF 열기 → 인쇄 → "PDF로 저장" → 페이지 범위 지정'); return; }
+  const rd = new FileReader();
+  rd.onerror = () => showMsg('error', 'PDF 읽기 실패 · 다른 파일로 다시 시도');
+  rd.onload = () => {
+    const s = String(rd.result); tb.data = s.slice(s.indexOf(',') + 1); tb.name = file.name; tb.size = file.size; tb.analysis = null;
+    renderTb(); renderSummary(); showMsg('info', '교과서 PDF 올림 · [' + PV() + '로 교과서 분석] 누르기');
+  };
+  rd.readAsDataURL(file);
+}
+function clearTb() { tb.name = ''; tb.size = 0; tb.data = null; tb.analysis = null; renderTb(); renderSummary(); }
+function renderTb() {
+  const info = $('tbInfo'); info.textContent = '';
+  info.hidden = !tb.name && !(tb.analysis);
+  if (tb.name) {
+    info.append(el('b', '📄 ' + tb.name), el('span', ' · ' + fmtMB(tb.size) + ' · 이 화면에만 보관 ', 'hint'));
+    const x = el('button', '빼기', 'sbtn'); x.type = 'button'; x.onclick = () => { if (!busy) clearTb(); }; info.append(x);
+  } else if (tb.analysis) {
+    info.append(el('span', '저장 파일에서 불러온 교과서 분석' + (tb.analysis.fileName ? ' (' + tb.analysis.fileName + ')' : '') + ' · PDF 원본은 없음', 'hint'));
+  }
+  $('tbAnalyze').disabled = busy || !tb.data;
+  $('tbSendPdf').disabled = !tb.data; if (!tb.data) $('tbSendPdf').checked = false;
+  const box = $('tbResult'); box.textContent = ''; box.hidden = !tb.analysis;
+  const a = tb.analysis; if (!a) return;
+  const head = el('div'); head.append(el('span', '✦ AI 교과서 분석', 'aimark'), el('span', ' 쪽 번호·정의 문장은 교과서와 대조', 'hint')); box.append(head);
+  box.append(el('h4', '범위'), el('div', a.scope));
+  box.append(el('h4', '핵심 정의'));
+  const ul = el('ul'); a.definitions.forEach(d => { const li = el('li'); li.append(el('b', d.term + ' '), document.createTextNode(d.text), el('span', d.page, 'pg')); ul.append(li); }); box.append(ul);
+  box.append(el('h4', '전개 순서'), list('ol', a.flow));
+  box.append(el('h4', '예제'));
+  const ex = el('ul'); a.examples.forEach(e => { const li = el('li'); li.append(el('b', e.title + ' '), document.createTextNode(e.point), el('span', e.page, 'pg')); ex.append(li); }); box.append(ex);
+  if (a.cautions.length) box.append(el('h4', '용어·표기 주의'), list('ul', a.cautions));
+  box.append(el('h4', '성취기준과의 연결'), el('div', a.alignment));
+}
+function validateTb(a) {
+  const p = [];
+  if (!isObj(a)) return ['분석 결과 형식 오류'];
+  if (!isStr(a.scope)) p.push('범위 누락'); if (!isStr(a.alignment)) p.push('성취기준 연결 누락');
+  if (!Array.isArray(a.definitions) || !a.definitions.length || !a.definitions.every(d => isObj(d) && isStr(d.term) && isStr(d.text) && isStr(d.page))) p.push('핵심 정의 누락');
+  if (!Array.isArray(a.flow) || !a.flow.every(isStr)) p.push('전개 순서 누락');
+  if (!Array.isArray(a.examples) || !a.examples.every(e => isObj(e) && isStr(e.title) && isStr(e.point) && isStr(e.page))) p.push('예제 형식 오류');
+  if (!Array.isArray(a.cautions) || !a.cautions.every(isStr)) p.push('주의 형식 오류');
+  return p;
+}
+async function analyzeTextbook() {
+  if (busy || !tb.data) return; clearMsg();
+  const key = keyOrStop(); if (!key) return;
+  const f = readForm();
+  const msg = ['[수업 정보]', '학교급·학년: ' + (f.school || '미선택') + (f.grade ? ' ' + f.grade + '학년' : ''), '과목: ' + (f.subject || '미선택'), '단원: ' + (f.unit || '미입력'),
+    '성취기준: ' + (f.standard ? f.standard.replace(/\n/g, ' / ') : '미선택'), '',
+    '[교과서 분석]', '첨부한 교과서 PDF에서 위 단원·성취기준과 관련된 부분을 정리한다.',
+    '- scope: PDF가 다루는 단원명과 쪽 범위', '- definitions: 핵심 용어의 정의 문장을 PDF 그대로, page에 쪽 번호(예: "p.112")',
+    '- flow: 교과서가 개념을 전개하는 순서(도입 → 개념 → 예제 → 문제)', '- examples: 대표 예제·탐구 활동의 제목, 핵심(point), 쪽',
+    '- cautions: 교과서가 쓰는 기호·용어 표기와 학생이 헷갈리기 쉬운 표현', '- alignment: 선택한 성취기준과 교과서 내용이 어떻게 이어지는지, 성취기준 밖 내용이 있으면 함께 적기'].join('\n');
+  setBusy(true); showMsg('info', PV() + ' 교과서 PDF 분석 중 · 쪽 수에 따라 30초~2분');
+  try {
+    const r = await callGemini(key, msg, TB_SCHEMA, false, [{ inlineData: { mimeType: 'application/pdf', data: tb.data } }], TB_SYSTEM);
+    const p = validateTb(r.obj);
+    if (p.length) { const e = appError('invalid'); e.problems = p; throw e; }
+    tb.analysis = Object.assign(r.obj, { fileName: tb.name, at: Date.now() });
+    const tx = $('textbook');
+    if (!tx.value.trim() || tx.dataset.auto === '1') { tx.value = tb.analysis.definitions.map(d => d.term + ': ' + d.text + ' (' + d.page + ')').join('\n'); tx.dataset.auto = '1'; }
+    $('tbText').open = true; $('tbUse').checked = true;
+    renderTb(); renderSummary();
+    showMsg('ok', '교과서 분석 완료 · 수업 초안 생성에 함께 반영');
+  } catch (e) { showMsg('error', errorText(e)); if (e.code === 'auth') $('keyPanel').hidden = false; }
+  finally { setBusy(false); }
+}
+$('tbPick').onclick = () => { if (!busy) $('tbFile').click(); };
+$('tbFile').onchange = () => { const f = $('tbFile').files[0]; $('tbFile').value = ''; setTbFile(f); };
+const drop = $('tbDrop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { if (!busy && e.dataTransfer.files[0]) setTbFile(e.dataTransfer.files[0]); });
+$('tbAnalyze').onclick = analyzeTextbook;
+$('textbook').addEventListener('input', () => { $('textbook').dataset.auto = ''; });
+['tbUse', 'tbSendPdf'].forEach(id => $(id).addEventListener('change', renderSummary));
+
+// ===== 진행 표시 =====
+let pTimer = null;
+function progress(step) {
+  const box = $('progress');
+  if (!step) { box.classList.remove('show'); clearTimeout(pTimer); return; }
+  box.classList.add('show');
+  box.querySelectorAll('.pstep').forEach(s => { const n = +s.dataset.p; s.className = 'pstep' + (n < step ? ' done' : n === step ? ' now' : ''); });
+}
+function setBusy(on) {
+  busy = on;
+  document.querySelectorAll('#genBtn, #loadBtn, #resetBtn, .sbtn').forEach(b => { b.disabled = on; });
+  $('tbAnalyze').disabled = on || !tb.data;
+  $('wbGen').disabled = on || !(wbSel && wbSel.size);
+  $('genBtn').firstChild.textContent = on ? '✦ ' + PV() + '가 작성 중…' : (lastResult ? '✦ ' + PV() + '로 다시 생성하기' : '✦ ' + PV() + '로 생성하기');
+}
+function keyOrStop() {
+  const r = readKey();
+  if (!r.ok) { showMsg('error', '키 저장소 접근 불가 · 호출하지 않음 · Chrome·Edge에서 열기'); return null; }
+  if (!r.key) { $('keyPanel').hidden = false; $('keyInput').focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); showMsg('error', ERROR_TEXT.nokey); return null; }
+  return r.key;
+}
+
+// ===== 전체 생성 =====
+async function generate() {
+  if (busy) return; clearMsg();
+  const f = readForm();
+  if (!validateForm(f)) { showMsg('error', '필수 항목 미입력 · AI 호출하지 않음'); return; }
+  const key = keyOrStop(); if (!key) return;
+  setBusy(true); progress(1);
+  const t0 = Date.now();
+  const skeletonCards = () => { $('resultPanel').hidden = false; if (!lastResult) { const b = $('cards'); b.textContent = ''; for (let i = 0; i < 4; i++) b.append(el('div', null, 'skel')); } };
+  skeletonCards();
+  pTimer = setTimeout(() => progress(2), 700);
+  try {
+    const r = await callGemini(key, buildUserMessage(f), RESPONSE_SCHEMA, f.useSearch, pdfParts(f));
+    progress(3);
+    const problems = validateResult(r.obj, f.minutes);
+    if (problems.length) { const e = appError('invalid'); e.problems = problems; throw e; }
+    lastResult = r.obj; lastInput = f; review = {}; wbSel = null; wkDoc = null; wkMeta = null;
+    lastMeta = { model: MODEL, at: Date.now(), sec: Math.round((Date.now() - t0) / 1000), searchUsed: r.searchUsed, searchDropped: r.searchDropped, grounding: r.grounding };
+    renderAll();
+    showMsg('ok', '카드 6장 생성 완료' + (r.searchUsed ? ' · ' + SV() + ' 연동' : '') + ' · 검증 필요·범위 확인 필요 표시 확인');
+    $('resultPanel').scrollIntoView({ behavior: 'smooth' });
+  } catch (e) {
+    showMsg('error', errorText(e)); if (e.code === 'auth') $('keyPanel').hidden = false;
+    if (!lastResult) $('resultPanel').hidden = true; else renderAll();
+  } finally { progress(0); setBusy(false); }
+}
+$('genBtn').onclick = generate;
+$('lessonForm').onsubmit = ev => { ev.preventDefault(); generate(); };
+
+// ===== 카드별 다시 생성 · 더 쉽게 =====
+async function regenCard(k, easier) {
+  if (busy || !lastResult) return; clearMsg();
+  const f = lastInput; const key = keyOrStop(); if (!key) return;
+  setBusy(true); showMsg('info', CARD_TITLE[k] + ' 카드 ' + (easier ? '더 쉽게 ' : '다시 ') + '작성 중 · 다른 카드는 그대로');
+  try {
+    const schema = { type: 'OBJECT', properties: { [k]: CARD_SCHEMA[k] }, required: [k] };
+    const r = await callGemini(key, buildCardMessage(f, k, easier), schema, f.useSearch, pdfParts(f));
+    const p = []; validateCard(p, k, r.obj && r.obj[k], f.minutes);
+    if (p.length) { const e = appError('invalid'); e.problems = p; throw e; }
+    lastResult[k] = r.obj[k]; delete review[k];
+    (DEPENDS[k] || []).forEach(d => { review[d] = ' ' + CARD_TITLE[k] + ' 카드 변경 · 이 카드와의 연결 확인'; replaceCard(d); });
+    replaceCard(k); renderWb();
+    if (wkDoc) showWbMsg('info', CARD_TITLE[k] + ' 카드 변경 · 활동지에 반영한 요소 확인 후 필요하면 다시 만들기');
+    showMsg('ok', CARD_TITLE[k] + ' 카드 교체 완료' + ((DEPENDS[k] || []).length ? ' · 연결 카드에 재검토 필요 표시' : ''));
+  } catch (e) { showMsg('error', errorText(e)); if (e.code === 'auth') $('keyPanel').hidden = false; }
+  finally { setBusy(false); }
+}
+
+// ===== 저장 · 불러오기 · 지우기 (키는 파일에 넣지 않는다) =====
+$('copyAll').onclick = () => copyText(allText(), '전체 수업 초안 복사 완료');
+$('saveJson').onclick = () => {
+  if (!lastResult) return;
+  const meta = lastMeta ? { model: lastMeta.model, at: lastMeta.at, searchUsed: lastMeta.searchUsed, sources: ((lastMeta.grounding && lastMeta.grounding.groundingChunks) || []).filter(c => c.web).map(c => ({ title: c.web.title, uri: c.web.uri })) } : null;
+  const data = { app: 'sumaek', version: APP_VERSION, savedAt: new Date().toISOString(), input: lastInput, result: lastResult, review, meta, wbuild: wbSel ? { sel: [...wbSel], opt: wbOpt, extra: $('wbExtra').value, doc: wkDoc, meta: wkMeta } : null };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = el('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'sumaek_' + (lastInput.unit || '수업').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 30) + '.json';
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  showMsg('ok', 'JSON 파일 저장 완료 · API 키 미포함');
+};
+$('loadBtn').onclick = () => { if (!busy) $('loadFile').click(); };
+function applyInput(inp) {
+  pick.school = inp.school || ''; pick.grade = inp.grade || ''; pick.subjectKey = inp.subjectKey || ''; pick.codes = Array.isArray(inp.codes) ? inp.codes : []; pick.unit = ''; pick.sub = '';
+  renderPicker();
+  FIELDS.forEach(id => { if (id !== 'school' && id !== 'grade') $(id).value = inp[id] || ''; });
+  $('useSearch').checked = inp.useSearch !== false;
+  syncPicked(); $('standard').value = inp.standard || ''; $('unit').value = inp.unit || ''; $('levelTarget').value = inp.levelTarget || ''; renderLevelDesc();
+  // 저장 파일에는 PDF 원본이 없고 분석 결과만 있다
+  tb.name = ''; tb.size = 0; tb.data = null;
+  tb.analysis = isObj(inp.tbAnalysis) && !validateTb(inp.tbAnalysis).length ? inp.tbAnalysis : null;
+  $('tbUse').checked = !!tb.analysis; renderTb(); renderSummary();
+}
+$('loadFile').onchange = async () => {
+  const file = $('loadFile').files[0]; $('loadFile').value = ''; if (!file) return;
+  let data; try { data = JSON.parse(await file.text()); } catch (e) { showMsg('error', 'JSON 파일 읽기 실패'); return; }
+  if (!isObj(data) || data.app !== 'sumaek' || !isObj(data.input) || !isObj(data.result)) { showMsg('error', '수맥 설계 도우미 저장 파일 아님'); return; }
+  const p = validateResult(data.result, data.input.minutes);
+  if (p.length) { showMsg('error', '파일 결과 형식 오류 · 불러오지 않음\n· ' + p.slice(0, 5).join('\n· ')); return; }
+  applyInput(data.input); lastInput = readForm(); lastResult = data.result; review = isObj(data.review) ? data.review : {};
+  const wbs = isObj(data.wbuild) ? data.wbuild : null;
+  wbSel = wbs && Array.isArray(wbs.sel) ? new Set(wbs.sel) : null;
+  if (wbs && isObj(wbs.opt)) ['count', 'mode', 'pages'].forEach(x => { if (wbs.opt[x]) wbOpt[x] = wbs.opt[x]; });
+  $('wbExtra').value = wbs && typeof wbs.extra === 'string' ? wbs.extra : '';
+  wkDoc = wbs && isObj(wbs.doc) && !normalizeWk(wbs.doc).length ? wbs.doc : null; wkMeta = wkDoc && isObj(wbs.meta) ? wbs.meta : null; wkView = 'student';
+  const m = data.meta || {}; lastMeta = { model: m.model, at: m.at, searchUsed: m.searchUsed, grounding: Array.isArray(m.sources) ? { groundingChunks: m.sources.map(s => ({ web: s })) } : null };
+  renderAll(); setBusy(false); showMsg('ok', '저장된 수업 초안 불러오기 완료(' + (data.savedAt || '').slice(0, 10) + ')');
+};
+$('resetBtn').onclick = () => {
+  if (busy || !confirm('입력한 내용을 모두 지울까요? 생성된 결과는 그대로 둡니다.')) return;
+  applyInput({}); document.querySelectorAll('.err').forEach(e => { e.textContent = ''; }); document.querySelectorAll('.invalid').forEach(e => e.classList.remove('invalid'));
+};
+
+// ===== 인쇄 =====
+function doPrint(student) {
+  if (!lastResult) return;
+  const f = lastInput || {}; const keep = wsView;
+  wsView = student ? 'student' : 'teacher'; replaceCard('worksheet');
+  $('printHead').textContent = (student ? '학생 활동지' : '수맥 설계 도우미 · AI가 생성한 수업 초안(교사 확인용)') + ' · ' + (f.subject || '') + ' ' + (f.unit || '') + ' · ' + (f.lessonNo || '') + '차시' + (student ? '      이름: ____________' : '');
+  document.body.classList.toggle('print-student', !!student);
+  const after = () => { document.body.classList.remove('print-student'); if (wsView !== keep) { wsView = keep; replaceCard('worksheet'); } window.removeEventListener('afterprint', after); };
+  window.addEventListener('afterprint', after); window.print();
+}
+$('printAll').onclick = () => doPrint(false);
+$('printStudent').onclick = () => wkDoc ? wkPrint('student') : doPrint(true);
+
+// ===== ④ 활동지 구성: 수업 초안의 분석 요소를 골라 완성 활동지 만들기 =====
+// 활동지 양식: 「프레이밍 광고 실험실」 학생용·교사용(이름 칸 → 제목 상자 → 파란 꼭지 + 소제목 → 번호 문항 · 제시 자료 · 표 · 쓰기 칸)
+const WK_TAGS = ['탐구 동기', '개념 톺아보기', '개념 잇기', '맥락 넓히기', '정리하기'];
+const WK_FORMATS = ['서술', '표', '빈칸', '선택'];
+// 그림: Gemini는 그림 설명(좌표 위 도형 목록)만 주고, 앱이 SVG로 그린다(이미지 생성·외부 이미지 없음)
+const FIG_SHAPES = ['점', '선분', '벡터', '다각형', '원', '함수', '각', '직각', '글자'];
+const FIG_COLORS = ['파랑', '주황', '초록', '회색'];
+const N = { type: 'NUMBER' }, B = { type: 'BOOLEAN' };
+const FIG_SCHEMA = { type: 'OBJECT', properties: {
+  use: B, caption: S, ties: { type: 'ARRAY', items: S }, xmin: N, xmax: N, ymin: N, ymax: N, axes: B, grid: B,
+  shapes: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+    type: { type: 'STRING', enum: FIG_SHAPES }, points: { type: 'ARRAY', items: { type: 'OBJECT', properties: { x: N, y: N }, required: ['x', 'y'] } },
+    label: S, expr: S, r: N, color: { type: 'STRING', enum: FIG_COLORS }, dashed: B },
+    required: ['type', 'points', 'label', 'expr', 'r', 'color', 'dashed'] } } },
+  required: ['use', 'caption', 'ties', 'xmin', 'xmax', 'ymin', 'ymax', 'axes', 'grid', 'shapes'] };
+const WK_SCHEMA = { type: 'OBJECT', properties: {
+  title: S, question: S, objective: S,
+  concept: { type: 'OBJECT', properties: { title: S, points: { type: 'ARRAY', items: { type: 'OBJECT', properties: { term: S, explain: S }, required: ['term', 'explain'] } }, keyFormula: S, figure: FIG_SCHEMA },
+    required: ['title', 'points', 'keyFormula', 'figure'] },
+  sections: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+    tag: { type: 'STRING', enum: WK_TAGS }, heading: S,
+    items: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+      prompt: S, material: S, format: { type: 'STRING', enum: WK_FORMATS }, answerLabel: S, lines: { type: 'INTEGER' },
+      headers: { type: 'ARRAY', items: S }, rows: { type: 'ARRAY', items: { type: 'OBJECT', properties: { cells: { type: 'ARRAY', items: S } }, required: ['cells'] } },
+      choices: { type: 'ARRAY', items: S }, hint: S, source: S, answer: S, lookFor: S, figure: FIG_SCHEMA },
+      required: ['prompt', 'material', 'format', 'answerLabel', 'lines', 'headers', 'rows', 'choices', 'hint', 'source', 'answer', 'lookFor', 'figure'] } } },
+    required: ['tag', 'heading', 'items'] } },
+  checklist: { type: 'ARRAY', items: S }, reflection: S, teacherNotes: { type: 'ARRAY', items: S }, checks: CHECKS
+}, required: ['title', 'question', 'objective', 'concept', 'sections', 'checklist', 'reflection', 'teacherNotes', 'checks'] };
+const WK_SYSTEM = '너는 중등 수학 교사의 학생 활동지 제작 보조자다. 교사가 고른 수업 분석 요소만 근거로 인쇄용 A4 학생 활동지를 JSON으로 만든다. 학생용 문항에는 정답을 드러내지 않고, 예시 답안은 answer에만 쓴다. 모르는 사실은 지어내지 말고 "자료 없음"이라고 쓴다.';
+let wbSel = null, wkDoc = null, wkView = 'student', wkMeta = null;
+const wbOpt = { count: 4, mode: '모둠', pages: 'A4 1쪽' };
+
+function wbElements() {
+  const r = lastResult; if (!r) return [];
+  const G = [];
+  const add = (key, title, items) => { items = items.filter(x => isStr(x.text)); if (items.length) G.push({ key, title, items }); };
+  add('history', CARD_TITLE.history, [{ id: 'h.problem', label: '필요해진 문제', text: r.history.problem }, { id: 'h.story', label: '도입 이야기', text: r.history.story }, { id: 'h.background', label: '등장·발전 배경', text: r.history.background }]);
+  add('gap', CARD_TITLE.gap, r.gap.difficulties.map((d, i) => ({ id: 'g.d' + i, label: '오개념 ' + (i + 1), text: d }))
+    .concat([{ id: 'g.formal', label: '형식적 정의', text: r.gap.formal }, { id: 'g.bridge', label: '연결 설명', text: r.gap.bridge }]));
+  add('approach', CARD_TITLE.approach, r.approach.steps.map((s, i) => ({ id: 'a.' + i, label: s.stage, text: s.goal + ' · ' + s.studentActivity })));
+  add('reallife', CARD_TITLE.reallife, r.reallife.items.map((x, i) => ({ id: 'r.' + i, label: '사례 ' + (i + 1), text: x.situation + ' — ' + x.mathUse })));
+  add('questions', CARD_TITLE.questions, r.questions.items.map((q, i) => ({ id: 'q.' + i, label: 'Q' + (i + 1), text: q.question })));
+  add('worksheet', CARD_TITLE.worksheet, [{ id: 'w.bq', label: '핵심 질문', text: r.worksheet.bigQuestion }, { id: 'w.ctx', label: '탐구 상황', text: r.worksheet.context }]
+    .concat(r.worksheet.tasks.map((t, i) => ({ id: 'w.t' + i, label: '탐구 ' + (i + 1), text: t.prompt })))
+    .concat([{ id: 'w.map', label: '연결 지도', text: '과거: ' + r.worksheet.connectionMap.past + ' / 오늘: ' + r.worksheet.connectionMap.now + ' / 미래: ' + r.worksheet.connectionMap.future }]));
+  const a = (lastInput && lastInput.tbAnalysis) || tb.analysis;
+  if (a) add('textbook', '교과서 분석', a.definitions.map((d, i) => ({ id: 't.d' + i, label: '정의 ' + d.term, text: d.text + ' (' + d.page + ')' }))
+    .concat(a.examples.map((e, i) => ({ id: 't.e' + i, label: '예제', text: e.title + ': ' + e.point + ' (' + e.page + ')' }))));
+  return G;
+}
+function wbDefault() { return new Set(['h.story', 'g.d0', 'a.2', 'r.0', 'q.0', 'q.1', 'q.2', 'w.bq']); }
+function wbSelected() {
+  const out = []; wbElements().forEach(g => g.items.forEach(x => { if (wbSel.has(x.id)) out.push({ group: g.title, label: x.label, text: x.text }); })); return out;
+}
+function renderWb() {
+  const box = $('wbGroups'); if (!box || !lastResult) return;
+  const groups = wbElements();
+  if (!wbSel) wbSel = wbDefault();
+  const valid = new Set(groups.flatMap(g => g.items.map(x => x.id)));
+  [...wbSel].forEach(id => { if (!valid.has(id)) wbSel.delete(id); });
+  box.textContent = '';
+  groups.forEach(g => {
+    const w = el('div', null, 'wbg'); const h = el('div', null, 'wbg-h'); h.append(el('b', g.title));
+    const all = g.items.every(x => wbSel.has(x.id));
+    const tg = el('button', all ? '모두 해제' : '모두 선택', 'sbtn'); tg.type = 'button';
+    tg.onclick = () => { g.items.forEach(x => { if (all) wbSel.delete(x.id); else wbSel.add(x.id); }); renderWb(); };
+    h.append(tg); w.append(h);
+    g.items.forEach(x => {
+      const on = wbSel.has(x.id);
+      const lab = el('label', null, 'wbi' + (on ? ' on' : ''));
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = on;
+      cb.onchange = () => { if (cb.checked) wbSel.add(x.id); else wbSel.delete(x.id); lab.classList.toggle('on', cb.checked); wbCountText(); };
+      const t = el('span', null, 'tx'); t.append(el('span', x.label, 'lb'), document.createTextNode(x.text)); t.title = x.text;
+      lab.append(cb, t); w.append(lab);
+    });
+    box.append(w);
+  });
+  seg($('wbCount'), [3, 4, 5, 6], wbOpt.count, v => { wbOpt.count = v; renderWb(); }, v => v + '문항');
+  seg($('wbMode'), ['개인', '짝', '모둠'], wbOpt.mode, v => { wbOpt.mode = v; renderWb(); });
+  seg($('wbPages'), ['A4 1쪽', 'A4 2쪽'], wbOpt.pages, v => { wbOpt.pages = v; renderWb(); });
+  wbCountText();
+}
+function wbCountText() {
+  const n = wbSel ? wbSel.size : 0;
+  const t = $('wbCountText'); t.textContent = '';
+  t.append(document.createTextNode('선택한 요소 '), el('em', n + '개'), document.createTextNode(' · ' + wbOpt.count + '문항 · ' + wbOpt.mode + ' · ' + wbOpt.pages));
+  $('wbGen').disabled = busy || !n;
+}
+function showWbMsg(kind, text) { const m = $('wbMsg'); m.className = 'show ' + kind; m.textContent = text; }
+
+function wkMessage(f, sel) {
+  return lessonInfo(f) + '\n\n[교사가 활동지에 반영하기로 고른 분석 요소]\n' + sel.map(s => '- [' + s.group + ' · ' + s.label + '] ' + s.text).join('\n') + '\n\n' + [
+    '[활동지 작성 조건]',
+    '- 「' + f.unit + '」 ' + f.lessonNo + '차시 학생 활동지 하나를 만든다. 분량 ' + wbOpt.pages + ', 활동 형태는 주로 ' + wbOpt.mode + '.',
+    '- 위 분석 요소만 근거로 쓰고, 고른 요소가 하나도 빠짐없이 적어도 한 문항에 반영되게 한다. 각 문항의 source에는 반영한 요소의 이름을 "[카드 · 이름]" 형태 그대로 적는다(여러 개면 쉼표로).',
+    '- title: 활동지 이름(10자 안팎, 명사형). question: 이번 차시를 여는 학생 질문 한 문장(질문형). objective: 학습 목표 한 문장.',
+    '- concept: 학생이 활동 전에 읽는 "이번 차시 개념 정리". 교사가 고른 요소와 관계없이 입력한 성취기준의 내용을 반드시 담는다. title: 개념 이름. points 2~4개(term: 용어·성질 이름, explain: 교과서 수준의 정확한 정의·설명 1~2문장, 빈칸 없이 완성된 문장). keyFormula: 이번 차시의 핵심 공식 하나(LaTeX, $ 없이 수식만, 없으면 ""). 성취기준 범위를 넘지 않는다.',
+    '- sections는 2~4개, tag 순서는 탐구 동기 → 개념 톺아보기 또는 개념 잇기 → 맥락 넓히기 → 정리하기 가운데에서 고른다. heading은 그 꼭지의 내용을 15자 안팎으로.',
+    '- 모든 sections의 items를 합쳐 정확히 ' + wbOpt.count + '문항. prompt는 "~해 봅시다." 꼴의 지시문으로 번호 없이 쓴다.',
+    '- material: 학생이 읽을 제시 자료(장면·자료·교과서 예제 변형) 1~3문장. 없으면 빈 문자열.',
+    '- format은 서술·표·빈칸·선택 가운데 문항에 맞게 고르고 한 활동지에 두 가지 이상 섞는다.',
+    '  · 서술: answerLabel(예: "내 생각", "모둠 가설", "근거")과 lines(쓰기 칸 높이 2~6). headers·rows·choices는 빈 배열.',
+    '  · 표: headers 2~4개, rows 2~4개, 각 행의 cells 개수는 headers 개수와 같다. 학생이 채울 칸은 빈 문자열 "", 예시 행은 "(예) ..."로 채운다. lines는 빈칸 높이(1~3).',
+    '  · 빈칸: material 또는 prompt 안에 학생이 채울 빈칸을 [[㉠]] [[㉡]] [[㉢]]처럼 넣는다. lines는 1.',
+    '  · 선택: choices 3~5개를 주고, 고른 이유를 쓰게 answerLabel과 lines(2~3)를 함께 쓴다.',
+    '- hint: 정답을 담지 않은 디딤 힌트 한 줄(없으면 빈 문자열). answer: 교사용 예시 답안(다른 옳은 답도 인정하는 표현 포함). lookFor: 수업 중 관찰할 점 한 문장.',
+    '- 수치를 읽기만 하거나 같은 계산을 반복하는 문항은 만들지 않는다. 학생이 이유를 말하고, 추측을 확인하고, 다른 맥락으로 옮겨 보게 한다.',
+    '- 그림(figure): 그 문항을 푸는 데 직접 쓰이는 수학적 그림만 그린다. 장식이나 일반적인 예시 그림은 그리지 않고, 관련 그림을 정확히 그릴 수 없으면 use=false(다른 값은 0·빈 배열).',
+    '  · 개념 정리 figure: 개념 정리 points의 정의·성질을 그대로 보여 주는 그림(예: 내적이면 두 벡터와 사잇각 θ, 수열이면 항을 점으로 찍은 그래프). 문항 figure는 1~2개, 그 문항의 material·prompt에 나온 대상과 수치를 그대로 그린다.',
+    '  · 연관성(가장 중요): 그림의 모든 라벨은 그 문항(또는 개념 정리) 본문에 나온 이름·기호와 똑같이 쓴다(본문이 $\\vec{a}$면 라벨도 \\vec{a}, 본문이 점 $A(1, 2)$면 라벨 A(1, 2)). 본문에 없는 이름·점·수치를 새로 만들지 않는다.',
+    '  · ties: 그림과 본문이 공유하는 대상 이름 1~4개를 LaTeX 없이 적는다(예: ["a", "b", "θ"], ["A", "P", "n"]). 본문에 없는 이름은 적지 않는다.',
+    '  · 실생활 장면은 장면 그림이 아니라 그 장면의 수학 모형을 그린다(예: 비스듬히 미는 힘 → 힘 벡터와 바닥 방향 성분, 사잇각 60°; 빛과 표면 → 표면 선분, 법선벡터, 빛 벡터, 사잇각 θ). 학생이 구해야 할 답(예: 성분의 크기)은 라벨에 쓰지 않는다.',
+    '  · caption: "무엇을 나타낸 그림인지 + 문항에서 어떻게 쓰는지"를 한 문장으로(예: "힘 $\\vec{F}$와 바닥 방향이 이루는 각 60°: 바닥 방향 성분을 찾아보세요").',
+    '  · 좌표평면 위 도형 목록으로만 그린다: xmin~xmax, ymin~ymax(정수, 범위 4~24), axes(좌표축, 좌표가 의미 없으면 false), grid(모눈). shapes는 3~8개로 꼭 필요한 것만.',
+    '  · 도형 종류: 점(points 1개, label), 선분(points 2개 이상, 꺾은선), 벡터(points 2개: 시점→종점, 화살표, label 예: "\\vec{a}"), 다각형(points 3개 이상), 원(points 1개=중심, r=반지름), 함수(expr: x에 대한 식, 예: "x^2-2*x", "(5-x)/2", "sin(x)", "sqrt(x)"; 곱셈 * 생략 금지), 각(points 3개 = 꼭짓점, 한쪽 끝, 다른 쪽 끝; label 예: "\\theta", "60^\\circ" → 호와 기호로 표시), 직각(points 3개 = 꼭짓점, 한쪽 끝, 다른 쪽 끝 → 직각 표시), 글자(points 1개, 범례가 꼭 필요할 때만).',
+    '  · 두 벡터·선분 사이의 각이나 수직이 본문에 나오면 반드시 각·직각 도형으로 나타낸다(라벨용 글자 도형으로 θ를 따로 쓰지 않는다).',
+    '  · 겹침 금지: 그림 하나에 라벨 5개 이하, 8자 이내. 같은 대상의 이름은 한 번만(점 라벨과 같은 글자 도형 금지). 직선·곡선의 식은 라벨 대신 caption에.',
+    '  · 점과 점, 점과 다른 도형의 끝점은 서로 1칸 이상, 모든 점·끝점은 범위 경계에서 1칸 이상 안쪽. 벡터는 길이 2칸 이상. 각을 표시할 두 변은 각각 1.5칸 이상.',
+    '  · 좌표는 본문과 정확히 일치: 점 A(1, 2)는 {x:1, y:2}, 직선 x+2y=5는 expr "(5-x)/2", 법선벡터 (1, 2)는 직선 위의 한 점 (a, b)에서 (a+1, b+2)까지, 60°는 실제로 60°가 되는 좌표(예: (0,0)→(2, 3.46)). 수직·평행·각의 크기는 좌표로 계산해 확인한다.',
+    '  · 입체(공간 좌표, 평면 α 같은 3차원 그림)는 그리지 않는다. 필요하면 단면이나 평면 위 관계로 바꾸고, 그럴 수 없으면 use=false.',
+    '  · color는 파랑(기본)·주황(강조)·초록·회색 중, 본문에서 같은 대상은 같은 색. dashed는 보조선이면 true. label에는 $ 없이 짧은 LaTeX.',
+    '- 수식 표기(가장 중요): 모든 수식·변수·기호·숫자식은 $...$ 안에 KaTeX가 읽을 수 있는 LaTeX로 쓴다. 지시문·자료·표 칸·선택지·힌트·답안·개념 정리 모두 같다.',
+    '  · 예: 벡터 $\\vec{a}=(a_1, a_2)$, 크기 $|\\vec{a}-\\vec{b}|^2$, 내적 $\\vec{a}\\cdot\\vec{b}=|\\vec{a}||\\vec{b}|\\cos\\theta$, 분수 $\\frac{1}{2}$, 제곱근 $\\sqrt{2}$, 일반항 $a_n=a_1+(n-1)d$, 부등호 $\\le$.',
+    '  · 한글 낱말은 $ 밖에 쓴다. 아래첨자·위첨자는 _ ^ 로만 쓰고 a1, x2처럼 붙여 쓰지 않는다. 유니코드 위첨자(², ₁)는 쓰지 않는다.',
+    '  · 빈칸 [[㉠]]은 $ 안에 넣지 않는다(예: $\\vec{a}\\cdot\\vec{b}=$ [[㉡]]). 표에서 학생이 쓰는 칸은 빈 문자열 ""로 둔다.',
+    '  · 수학적으로 정확한지(부호·첨자·괄호·정의) 스스로 다시 확인하고 쓴다.',
+    '- checklist: 학생 자기 점검 문장 3개(~했다 꼴). reflection: 맥락을 돌아보는 질문 한 문장. teacherNotes: 오개념 대응·운영 유의점 2~3개.',
+    '- 학생 상황·수업 조건·목표 성취수준을 문항 난이도와 활동 형태에 반영한다.',
+    ($('wbExtra').value.trim() ? '- 교사 추가 요청: ' + $('wbExtra').value.trim() : ''),
+    '- checks: 인물·연도·출처·실제 사례·수학적 주장이 들어간 문장은 "검증 필요", 성취기준 범위를 벗어난 내용은 "범위 확인 필요"로 적는다. 없으면 빈 배열.'
+  ].filter(Boolean).join('\n');
+}
+// 형식 검사 + 가벼운 정리(표 칸 수 맞추기 등) · 사실 검증은 별개
+function normalizeWk(d) {
+  const p = [];
+  if (!isObj(d)) return ['활동지 형식 오류'];
+  ['title', 'question', 'objective', 'reflection'].forEach(x => { if (!isStr(d[x])) p.push('활동지 ' + x + ' 누락'); });
+  if (!Array.isArray(d.sections) || !d.sections.length) { p.push('활동지 꼭지 누락'); return p; }
+  let n = 0;
+  d.sections.forEach((s, i) => {
+    if (!isObj(s) || !isStr(s.heading) || !Array.isArray(s.items) || !s.items.length) { p.push('꼭지 ' + (i + 1) + ' 형식 오류'); return; }
+    if (!WK_TAGS.includes(s.tag)) s.tag = WK_TAGS[Math.min(i, WK_TAGS.length - 1)];
+    s.items.forEach(it => {
+      n++;
+      if (!isObj(it) || !isStr(it.prompt)) { p.push('문항 ' + n + ' 지시문 누락'); return; }
+      ['material', 'answerLabel', 'hint', 'source', 'answer', 'lookFor'].forEach(x => { if (typeof it[x] !== 'string') it[x] = ''; });
+      if (!WK_FORMATS.includes(it.format)) it.format = '서술';
+      it.headers = Array.isArray(it.headers) ? it.headers.filter(x => typeof x === 'string') : [];
+      it.rows = Array.isArray(it.rows) ? it.rows.filter(isObj).map(r => ({ cells: Array.isArray(r.cells) ? r.cells.map(c => typeof c === 'string' ? c : '') : [] })) : [];
+      it.choices = Array.isArray(it.choices) ? it.choices.filter(isStr) : [];
+      if (it.format === '표' && (it.headers.length < 2 || !it.rows.length)) it.format = '서술';
+      if (it.format === '표') it.rows.forEach(r => { while (r.cells.length < it.headers.length) r.cells.push(''); r.cells.length = it.headers.length; });
+      if (it.format === '선택' && it.choices.length < 2) it.format = '서술';
+      it.figure = figRelevant(normalizeFig(it.figure), [it.prompt, it.material, it.hint].concat(it.headers, it.choices, it.rows.flatMap(r => r.cells)).join(' '));
+      const ln = Number.isInteger(it.lines) ? it.lines : 3;
+      it.lines = Math.max(1, Math.min(8, ln));
+      if (!isStr(it.answer)) p.push('문항 ' + n + ' 예시 답안 누락');
+    });
+  });
+  if (n < 2) p.push('문항 ' + n + '개');
+  if (isObj(d.concept)) {
+    d.concept.points = Array.isArray(d.concept.points) ? d.concept.points.filter(x => isObj(x) && isStr(x.term) && isStr(x.explain)) : [];
+    if (typeof d.concept.title !== 'string') d.concept.title = '';
+    if (typeof d.concept.keyFormula !== 'string') d.concept.keyFormula = '';
+    d.concept.keyFormula = d.concept.keyFormula.trim().replace(/^\$+|\$+$/g, '');
+    d.concept.figure = figRelevant(normalizeFig(d.concept.figure), [d.concept.title, '$' + d.concept.keyFormula + '$'].concat(d.concept.points.map(p => p.term + ' ' + p.explain)).join(' '));
+  } else d.concept = null;   // 이전에 저장한 활동지에는 개념 정리가 없을 수 있음
+  d.checklist = Array.isArray(d.checklist) ? d.checklist.filter(isStr) : [];
+  d.teacherNotes = Array.isArray(d.teacherNotes) ? d.teacherNotes.filter(isStr) : [];
+  checkChecks(p, '활동지', d.checks);
+  return p;
+}
+
+async function wbGenerate() {
+  if (busy || !lastResult) return;
+  const sel = wbSelected();
+  if (!sel.length) { showWbMsg('error', '활동지에 반영할 요소를 1개 이상 선택'); return; }
+  const key = keyOrStop(); if (!key) { showWbMsg('error', ERROR_TEXT.nokey); return; }
+  const f = lastInput; const t0 = Date.now();
+  setBusy(true); $('wbGen').disabled = true; $('wbGen').firstChild.textContent = '✦ ' + PV() + '가 활동지 구성 중…';
+  showWbMsg('info', '선택 요소 ' + sel.length + '개로 활동지 구성 중 · 20초~1분');
+  try {
+    const r = await callGemini(key, wkMessage(f, sel), WK_SCHEMA, false, pdfParts(f), WK_SYSTEM);
+    const p = normalizeWk(r.obj);
+    if (p.length) { const e = appError('invalid'); e.problems = p; throw e; }
+    wkDoc = r.obj; wkView = 'student';
+    wkMeta = { at: Date.now(), sec: Math.round((Date.now() - t0) / 1000), used: sel.map(s => s.group + ' · ' + s.label), opt: Object.assign({}, wbOpt) };
+    renderWk();
+    showWbMsg('ok', '활동지 완성 · ' + wkCount(wkDoc) + '문항 · 교사용 탭에서 예시 답안·반영 요소 확인');
+    $('wkOut').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { showWbMsg('error', errorText(e).replace('이전 결과 유지', wkDoc ? '이전 활동지 유지' : '')); if (e.code === 'auth') $('keyPanel').hidden = false; }
+  finally { setBusy(false); $('wbGen').firstChild.textContent = '✦ 선택 요소로 활동지 만들기'; wbCountText(); }
+}
+// 바닥글 단원명: 고른 성취기준의 교육과정 영역·소주제(없으면 입력한 단원)
+function wkUnitName(f) {
+  const subj = (STD[f.school] || []).find(s => s.key === f.subjectKey);
+  const rows = subj && Array.isArray(f.codes) ? allRows(subj).filter(r => f.codes.includes(r.code)) : [];
+  const names = [...new Set(rows.map(r => [r.unit, r.sub].filter(Boolean).join(' > ')))];
+  return (names.length ? names.join(', ') : String(f.unit || '')).replace(/\s*>\s*/g, ' › ');
+}
+const WK_THEME = { '탐구 동기': 'motive', '개념 톺아보기': 'concept', '개념 잇기': 'link', '맥락 넓히기': 'extend', '정리하기': 'wrap' };
+function wkCount(d) { return d.sections.reduce((a, s) => a + s.items.length, 0); }
+
+// ===== 수식·빈칸 표시: $...$ → KaTeX(실패하면 읽기 쉬운 글자), [[㉠]] → 빈칸 상자. HTML 문자열은 쓰지 않는다 =====
+const SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', 'n': 'ⁿ', '-': '⁻', '+': '⁺' };
+const SUB = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', 'n': 'ₙ', 'k': 'ₖ', '-': '₋', '+': '₊' };
+const TEX_WORDS = { cdot: '·', times: '×', div: '÷', theta: 'θ', alpha: 'α', beta: 'β', gamma: 'γ', pi: 'π', le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', pm: '±', infty: '∞', angle: '∠', perp: '⊥', parallel: '∥', triangle: '△', circ: '°', degree: '°', sum: 'Σ', to: '→', rightarrow: '→', Rightarrow: '⇒', cos: 'cos', sin: 'sin', tan: 'tan', log: 'log', lim: 'lim', left: '', right: '', quad: ' ', qquad: '  ', ',': ' ', ';': ' ', '!': '' };
+function texToPlain(t) {
+  // 기호 명령(\cdot, \theta …)을 먼저 바꿔야 \cdot\vec{b}가 'cdotb'로 붙지 않는다
+  let s = String(t).replace(/\\([A-Za-z]+|[,;!])/g, (m, w) => (w in TEX_WORDS ? TEX_WORDS[w] : m)).replace(/\^\{?°\}?/g, '°');
+  for (let i = 0; i < 4; i++) {
+    s = s.replace(/\\vec\{([^{}]*)\}/g, '$1⃗').replace(/\\overrightarrow\{([^{}]*)\}/g, '$1⃗').replace(/\\(?:text|mathrm|mathbf|operatorname)\{([^{}]*)\}/g, '$1')
+      .replace(/\\d?frac\{([^{}]*)\}\{([^{}]*)\}/g, (m, a, b) => (a.length > 1 ? '(' + a + ')' : a) + '/' + (b.length > 1 ? '(' + b + ')' : b))
+      .replace(/\\sqrt\{([^{}]*)\}/g, '√($1)');
+  }
+  s = s.replace(/\\([A-Za-z]+)/g, '$1');
+  s = s.replace(/\^\{([^{}]*)\}|\^(.)/g, (m, a, b) => { const x = a != null ? a : b; return [...x].every(c => SUP[c]) ? [...x].map(c => SUP[c]).join('') : '^(' + x + ')'; });
+  s = s.replace(/_\{([^{}]*)\}|_(.)/g, (m, a, b) => { const x = a != null ? a : b; return [...x].every(c => SUB[c]) ? [...x].map(c => SUB[c]).join('') : '_' + x; });
+  return s.replace(/[{}]/g, '');
+}
+function splitBlanksOutOfMath(text) {   // $ … [[㉠]] … $ 처럼 수식 안에 들어간 빈칸을 수식 밖으로 뺀다
+  // 먼저 $…$ 수식 조각을 짝지어 나눈 뒤, 수식 조각 안의 빈칸만 밖으로 꺼낸다(반복 치환 없음)
+  return String(text).split(/(\$\$[^$]*\$\$|\$[^$]*\$)/).map(p => {
+    const m = p.match(/^(\$\$?)([\s\S]*)\1$/);
+    if (!m || p.length < 2 || p.indexOf('[[') < 0) return p;
+    return m[2].split(/(\[\[[^\]]{0,12}\]\])/).map(q => (q.indexOf('[[') === 0 ? q : q.trim() ? m[1] + q + m[1] : q)).join('');
+  }).join('');
+}
+function fillRich(e, text) {
+  const s = splitBlanksOutOfMath(text == null ? '' : text);
+  const re = /\$\$([^$]+)\$\$|\$([^$]+)\$|\[\[([^\]]{0,12})\]\]/g; let last = 0, m;
+  while ((m = re.exec(s))) {
+    if (m.index > last) e.append(document.createTextNode(s.slice(last, m.index)));
+    if (m[3] !== undefined) { const b = el('span', null, 'wk-blank'); if (m[3].trim()) b.append(el('i', m[3].trim())); e.append(b); }
+    else e.append(mathEl(m[1] || m[2], !!m[1]));
+    last = re.lastIndex;
+  }
+  if (last < s.length) e.append(document.createTextNode(s.slice(last)));
+  return e;
+}
+function mathEl(tex, display) {
+  const sp = el('span', null, 'wk-math' + (display ? ' disp' : ''));
+  try { if (!window.katex) throw new Error('no katex'); window.katex.render(tex, sp, { throwOnError: true, displayMode: display, strict: 'ignore', trust: false }); }
+  catch (e) { sp.textContent = texToPlain(tex); sp.classList.add('plain'); }
+  return sp;
+}
+function rich(tag, text, cls) { return fillRich(el(tag, null, cls), text); }
+
+// ===== 그림: 안전한 식 계산기(eval·Function 없이) + SVG 그리기 =====
+function compileExpr(src) {
+  const toks = String(src || '').replace(/\s+/g, '').match(/\d*\.\d+|\d+|[A-Za-z]+|[-+*/^(),]/g) || [];
+  if (toks.join('') !== String(src || '').replace(/\s+/g, '')) return null;
+  let i = 0;
+  const FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, sqrt: Math.sqrt, abs: Math.abs, ln: Math.log, log: x => Math.log10(x), exp: Math.exp };
+  const peek = () => toks[i], take = t => (toks[i] === t ? (i++, true) : false);
+  function expr() { let f = term(); while (peek() === '+' || peek() === '-') { const op = toks[i++], a = f, b = term(); f = op === '+' ? x => a(x) + b(x) : x => a(x) - b(x); } return f; }
+  function term() { let f = unary(); while (peek() === '*' || peek() === '/') { const op = toks[i++], a = f, b = unary(); f = op === '*' ? x => a(x) * b(x) : x => a(x) / b(x); } return f; }
+  function unary() { if (take('-')) { const a = unary(); return x => -a(x); } if (take('+')) return unary(); return power(); }
+  function power() { const a = atom(); if (take('^')) { const b = unary(); return x => Math.pow(a(x), b(x)); } return a; }
+  function atom() {
+    const t = toks[i++]; if (t == null) throw 0;
+    if (/^[\d.]+$/.test(t)) { const v = parseFloat(t); return () => v; }
+    if (t === '(') { const f = expr(); if (!take(')')) throw 0; return f; }
+    if (t === 'x') return x => x;
+    if (t === 'pi') return () => Math.PI;
+    if (t === 'e') return () => Math.E;
+    if (FN[t]) { if (!take('(')) throw 0; const a = expr(); if (!take(')')) throw 0; return x => FN[t](a(x)); }
+    throw 0;
+  }
+  try { const f = expr(); return i === toks.length ? f : null; } catch (e) { return null; }
+}
+const FIG_COL = { 파랑: '#2f5fc4', 주황: '#e5792a', 초록: '#1f8a5b', 회색: '#7d889c' };
+const fin = v => typeof v === 'number' && isFinite(v);
+function normalizeFig(g) {
+  if (!isObj(g) || g.use !== true) return null;
+  if (![g.xmin, g.xmax, g.ymin, g.ymax].every(fin) || g.xmax - g.xmin < 1 || g.ymax - g.ymin < 1 || g.xmax - g.xmin > 60 || g.ymax - g.ymin > 60) return null;
+  const shapes = (Array.isArray(g.shapes) ? g.shapes : []).filter(s => isObj(s) && FIG_SHAPES.includes(s.type)).slice(0, 12).map(s => ({
+    type: s.type, label: typeof s.label === 'string' ? s.label.replace(/\$/g, '').slice(0, 24) : '', expr: typeof s.expr === 'string' ? s.expr.slice(0, 60) : '',
+    r: fin(s.r) ? Math.abs(s.r) : 0, color: FIG_COLORS.includes(s.color) ? s.color : '파랑', dashed: s.dashed === true,
+    points: (Array.isArray(s.points) ? s.points : []).filter(p => isObj(p) && fin(p.x) && fin(p.y)).slice(0, 40) }));
+  const ok = shapes.filter(s => s.type === '함수' ? !!compileExpr(s.expr) : s.type === '원' ? s.points.length >= 1 && s.r > 0 :
+    s.type === '선분' || s.type === '벡터' ? s.points.length >= 2 : s.type === '다각형' || s.type === '각' || s.type === '직각' ? s.points.length >= 3 : s.points.length >= 1);
+  if (!ok.length) return null;
+  // 같은 이름을 두 번 쓰지 않기: 점 라벨(A, P …)과 같은 이름으로 시작하는 '글자'는 뺀다
+  const names = ok.filter(s => s.type === '점' && s.label).map(s => texToPlain(s.label).replace(/\s/g, '').split('(')[0]);
+  const shapes2 = ok.filter(s => s.type !== '글자' || !names.some(n => n && texToPlain(s.label).replace(/\s/g, '').split('(')[0] === n));
+  // 범위 자동 조정: 모든 점이 경계에서 1칸 이상 안쪽에 오도록 넓힌다(잘리거나 테두리에 붙지 않게)
+  let x0 = g.xmin, x1 = g.xmax, y0 = g.ymin, y1 = g.ymax;
+  shapes2.forEach(s => s.points.forEach(p => {
+    const r = s.type === '원' ? s.r : 0;
+    x0 = Math.min(x0, Math.floor(p.x - r - 1)); x1 = Math.max(x1, Math.ceil(p.x + r + 1));
+    y0 = Math.min(y0, Math.floor(p.y - r - 1)); y1 = Math.max(y1, Math.ceil(p.y + r + 1));
+  }));
+  if (x1 - x0 > 60 || y1 - y0 > 60) return null;
+  return { use: true, caption: typeof g.caption === 'string' ? g.caption : '', ties: Array.isArray(g.ties) ? g.ties.filter(isStr).slice(0, 6) : null, xmin: x0, xmax: x1, ymin: y0, ymax: y1, axes: g.axes !== false, grid: g.grid !== false, shapes: shapes2 };
+}
+// 연관성 검사: 그림의 이름(라벨·ties)이 본문에 실제로 나오는지 확인하고, 본문과 동떨어진 그림은 버린다
+function figKey(s) { return texToPlain(String(s || '').replace(/\$/g, '')).replace(/[⃗→\s]/g, ''); }
+function figRelevant(g, bodyText) {
+  if (!g) return null;
+  const body = figKey(plainText(bodyText));
+  const names = g.shapes.filter(s => s.label && ['점', '벡터', '선분', '각', '다각형', '원'].includes(s.type)).map(s => figKey(s.label).split('(')[0]).filter(Boolean);
+  const foreign = names.filter(n => !body.includes(n));
+  if (names.length && (foreign.length > 1 || foreign.length * 2 > names.length)) return null;   // 본문에 없는 이름이 많으면 관련 없는 그림
+  if (Array.isArray(g.ties)) {
+    const ok = g.ties.map(figKey).filter(n => n && body.includes(n));
+    if (!ok.length && !names.some(n => body.includes(n))) return null;   // 본문과 공유하는 대상이 하나도 없음
+  }
+  return g;
+}
+const SVGNS = 'http://www.w3.org/2000/svg';
+function sv(tag, attrs, parent) { const e = document.createElementNS(SVGNS, tag); Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, String(v))); if (parent) parent.append(e); return e; }
+let figSeq = 0;
+function figureEl(g, no) {
+  const W = 340, pad = 16, rx = g.xmax - g.xmin, ry = g.ymax - g.ymin;
+  const sc = Math.min((W - 2 * pad) / rx, 250 / ry), H = Math.round(ry * sc + 2 * pad), w = Math.round(rx * sc + 2 * pad);
+  const X = x => pad + (x - g.xmin) * sc, Y = y => H - pad - (y - g.ymin) * sc;
+  const fig = el('figure', null, 'wk-fig');
+  const svg = sv('svg', { viewBox: '0 0 ' + w + ' ' + H, width: w, role: 'img', 'aria-label': plainText(g.caption) || '그림' });
+  const id = 'ah' + (++figSeq);
+  const defs = sv('defs', null, svg);
+  FIG_COLORS.forEach(c => { const m = sv('marker', { id: id + c, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs); sv('path', { d: 'M0,0 L10,5 L0,10 z', fill: FIG_COL[c] }, m); });
+  const axm = sv('marker', { id: id + 'ax', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto' }, defs); sv('path', { d: 'M0,0 L10,5 L0,10 z', fill: '#4b5565' }, axm);
+  // 라벨이 피해야 할 자리: 선·곡선·점 위의 표본 점들(화면 좌표)
+  const obst = [], hard = [];
+  const addSeg = (x0, y0, x1, y1, wt) => { const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 5)); for (let k = 0; k <= n; k++) obst.push([x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n, wt]); };
+  const step = Math.max(1, Math.ceil(Math.max(rx, ry) / 14));
+  if (g.grid) for (let v = Math.ceil(g.xmin / step) * step; v <= g.xmax; v += step) sv('line', { x1: X(v), y1: Y(g.ymin), x2: X(v), y2: Y(g.ymax), stroke: '#e3eaf6', 'stroke-width': 1 }, svg);
+  if (g.grid) for (let v = Math.ceil(g.ymin / step) * step; v <= g.ymax; v += step) sv('line', { x1: X(g.xmin), y1: Y(v), x2: X(g.xmax), y2: Y(v), stroke: '#e3eaf6', 'stroke-width': 1 }, svg);
+  if (g.axes) {
+    if (g.ymin <= 0 && g.ymax >= 0) { sv('line', { x1: X(g.xmin), y1: Y(0), x2: X(g.xmax), y2: Y(0), stroke: '#4b5565', 'stroke-width': 1.2, 'marker-end': 'url(#' + id + 'ax)' }, svg); addSeg(X(g.xmin), Y(0), X(g.xmax), Y(0), 0.2); }
+    if (g.xmin <= 0 && g.xmax >= 0) { sv('line', { x1: X(0), y1: Y(g.ymin), x2: X(0), y2: Y(g.ymax), stroke: '#4b5565', 'stroke-width': 1.2, 'marker-end': 'url(#' + id + 'ax)' }, svg); addSeg(X(0), Y(g.ymin), X(0), Y(g.ymax), 0.2); }
+    const ax = (txt, x, y, anchor, size) => { const t = sv('text', { x, y, 'font-size': size || 11, 'text-anchor': anchor || 'start', fill: '#4b5565', 'font-style': 'italic' }, svg); t.textContent = txt; hard.push([x - (anchor === 'end' ? 10 : 0), y - 11, 10, 13]); };
+    if (g.ymin <= 0 && g.ymax >= 0) ax('x', X(g.xmax) - 4, Y(0) + 14, 'end');
+    if (g.xmin <= 0 && g.xmax >= 0) ax('y', X(0) + 6, Y(g.ymax) + 10);
+    if (g.xmin <= 0 && g.xmax >= 0 && g.ymin <= 0 && g.ymax >= 0) ax('O', X(0) - 4, Y(0) + 13, 'end', 10);
+  }
+  // 1단계: 도형만 그리고, 라벨은 요청만 모은다
+  const req = [];
+  g.shapes.forEach(s => {
+    const col = FIG_COL[s.color], dash = s.dashed ? '5 4' : null, P = s.points;
+    const common = { stroke: col, 'stroke-width': 2, fill: 'none' }; if (dash) common['stroke-dasharray'] = dash;
+    if (s.type === '점') { const cx = X(P[0].x), cy = Y(P[0].y); sv('circle', { cx, cy, r: 3.6, fill: col }, svg); hard.push([cx - 5, cy - 5, 10, 10]); req.push({ txt: s.label, col, anchors: [[cx, cy]], gap: 5 }); }
+    if (s.type === '선분') {
+      sv('polyline', Object.assign({ points: P.map(p => X(p.x) + ',' + Y(p.y)).join(' ') }, common), svg);
+      for (let k = 1; k < P.length; k++) addSeg(X(P[k - 1].x), Y(P[k - 1].y), X(P[k].x), Y(P[k].y), 1);
+      const a = P[0], b = P[P.length - 1]; req.push({ txt: s.label, col, anchors: [0.5, 0.35, 0.65, 0.2, 0.8].map(t => [X(a.x + (b.x - a.x) * t), Y(a.y + (b.y - a.y) * t)]), gap: 4 });
+    }
+    if (s.type === '벡터') {
+      const x0 = X(P[0].x), y0 = Y(P[0].y), x1 = X(P[1].x), y1 = Y(P[1].y);
+      sv('line', Object.assign({ x1: x0, y1: y0, x2: x1, y2: y1, 'marker-end': 'url(#' + id + s.color + ')' }, common, { 'stroke-width': 2.4 }), svg);
+      addSeg(x0, y0, x1, y1, 1); hard.push([x1 - 7, y1 - 7, 14, 14]);
+      req.push({ txt: s.label, col, anchors: [0.6, 0.45, 0.75, 0.3].map(t => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]), gap: 5 });
+    }
+    if (s.type === '다각형') {
+      sv('polygon', Object.assign({ points: P.map(p => X(p.x) + ',' + Y(p.y)).join(' ') }, common, { fill: col, 'fill-opacity': 0.08 }), svg);
+      P.forEach((p, k) => { const q = P[(k + 1) % P.length]; addSeg(X(p.x), Y(p.y), X(q.x), Y(q.y), 1); });
+      const cx = P.reduce((a, p) => a + X(p.x), 0) / P.length, cy = P.reduce((a, p) => a + Y(p.y), 0) / P.length; req.push({ txt: s.label, col, anchors: [[cx, cy]], gap: 0, inside: true });
+    }
+    if (s.type === '원') {
+      const cx = X(P[0].x), cy = Y(P[0].y), r = s.r * sc; sv('circle', Object.assign({ cx, cy, r }, common), svg);
+      for (let k = 0; k < 48; k++) obst.push([cx + r * Math.cos(k * Math.PI / 24), cy + r * Math.sin(k * Math.PI / 24), 1]);
+      req.push({ txt: s.label, col, anchors: [[cx + r * 0.71, cy - r * 0.71], [cx - r * 0.71, cy - r * 0.71], [cx + r * 0.71, cy + r * 0.71]], gap: 4 });
+    }
+    if (s.type === '함수') {
+      const f = compileExpr(s.expr); const segs = []; let cur = [];
+      for (let k = 0; k <= 240; k++) { const x = g.xmin + rx * k / 240, y = f(x); if (fin(y) && y >= g.ymin - ry && y <= g.ymax + ry) cur.push([X(x), Y(Math.max(g.ymin - 1, Math.min(g.ymax + 1, y)))]); else if (cur.length) { segs.push(cur); cur = []; } }
+      if (cur.length) segs.push(cur);
+      const clip = sv('clipPath', { id: id + 'c' }, defs); sv('rect', { x: X(g.xmin), y: Y(g.ymax), width: rx * sc, height: ry * sc }, clip);
+      segs.forEach(sg => { if (sg.length > 1) sv('polyline', Object.assign({ points: sg.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '), 'clip-path': 'url(#' + id + 'c)' }, common), svg); sg.forEach(p => { if (p[1] >= pad && p[1] <= H - pad) obst.push([p[0], p[1], 1]); }); });
+      const an = [0.82, 0.7, 0.9, 0.55, 0.3, 0.15].map(t => g.xmin + rx * t).map(x => [x, f(x)]).filter(p => fin(p[1]) && p[1] > g.ymin && p[1] < g.ymax).map(p => [X(p[0]), Y(p[1])]);
+      if (an.length) req.push({ txt: s.label, col, anchors: an, gap: 5 });
+    }
+    if (s.type === '각' || s.type === '직각') {
+      const vx = X(P[0].x), vy = Y(P[0].y);
+      const u1 = [X(P[1].x) - vx, Y(P[1].y) - vy], u2 = [X(P[2].x) - vx, Y(P[2].y) - vy];
+      const l1 = Math.hypot(u1[0], u1[1]) || 1, l2 = Math.hypot(u2[0], u2[1]) || 1;
+      if (s.type === '직각') {
+        const k = Math.min(10, l1 * 0.4, l2 * 0.4), a = [u1[0] / l1 * k, u1[1] / l1 * k], b = [u2[0] / l2 * k, u2[1] / l2 * k];
+        sv('path', { d: 'M' + (vx + a[0]) + ',' + (vy + a[1]) + ' L' + (vx + a[0] + b[0]) + ',' + (vy + a[1] + b[1]) + ' L' + (vx + b[0]) + ',' + (vy + b[1]), stroke: col, 'stroke-width': 1.5, fill: 'none' }, svg);
+        hard.push([vx + Math.min(0, a[0], b[0], a[0] + b[0]), vy + Math.min(0, a[1], b[1], a[1] + b[1]), 12, 12]);
+      } else {
+        const a1 = Math.atan2(u1[1], u1[0]); let d = Math.atan2(u2[1], u2[0]) - a1;
+        while (d > Math.PI) d -= 2 * Math.PI; while (d <= -Math.PI) d += 2 * Math.PI;
+        const r = Math.max(12, Math.min(22, l1 * 0.45, l2 * 0.45)), a2 = a1 + d;
+        sv('path', { d: 'M' + (vx + r * Math.cos(a1)).toFixed(1) + ',' + (vy + r * Math.sin(a1)).toFixed(1) + ' A' + r + ',' + r + ' 0 0 ' + (d > 0 ? 1 : 0) + ' ' + (vx + r * Math.cos(a2)).toFixed(1) + ',' + (vy + r * Math.sin(a2)).toFixed(1), stroke: col, 'stroke-width': 1.6, fill: 'none' }, svg);
+        for (let k = 0; k <= 8; k++) obst.push([vx + r * Math.cos(a1 + d * k / 8), vy + r * Math.sin(a1 + d * k / 8), 1]);
+        const mid = a1 + d / 2;
+        // 라벨은 각의 이등분선 위, 호 바깥쪽부터 차례로(호와 두 변에 닿지 않는 가장 가까운 자리)
+        req.push({ txt: s.label, col, anchors: [r + 16, r + 24, r + 34, r + 46, r + 60].map(q => [vx + q * Math.cos(mid), vy + q * Math.sin(mid)]), gap: 0, free: true, angle: true });
+      }
+    }
+    if (s.type === '글자') req.push({ txt: s.label, col, anchors: [[X(P[0].x), Y(P[0].y)]], gap: 0, free: true });
+  });
+  // 2단계: 라벨마다 여러 후보 자리를 시험해 선·점·다른 라벨과 덜 겹치고 그림 안에 들어가는 자리를 고른다
+  const placed = [];
+  // 자리 고르는 순서: 각 → 점 → 벡터·선분 → 곡선 → 글자 (자리가 좁은 라벨부터)
+  const prio = r => (r.angle ? 0 : r.gap === 5 && r.anchors.length === 1 ? 1 : r.free ? 4 : r.anchors.length > 4 ? 3 : 2);
+  req.sort((a, b) => prio(a) - prio(b));
+  const DIRS = [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [1, 0], [-1, 0], [0, 1]];
+  const hit = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+  req.forEach(r => {
+    if (!r.txt) return;
+    const isMath = /[\\_^]/.test(r.txt) || /^[A-Za-zα-ω]('|′)?$/.test(r.txt) || /^[A-Z]('|′)?\(.*\)$/.test(r.txt);
+    const plain = isMath ? texToPlain(r.txt).replace(/[\u20d7]/g, '') : plainText(r.txt);   // 라벨은 $ 없이 오므로 LaTeX를 기호로 바꾼 뒤 폭을 잰다
+    // 글자 폭 추정: 한글 15px, 그 밖 9.5px(굵은 글자) · 수식 8.5px
+    const bw = Math.min(170, Math.max(14, [...plain].reduce((a, ch) => a + (/[가-힣]/.test(ch) ? 15 : isMath ? 8.5 : 9.5), 0) + 8)), bh = 20;
+    let best = null;
+    r.anchors.forEach((a, ai) => {
+      const dirs = r.free || r.inside ? [[0, 0]].concat(DIRS) : DIRS;
+      dirs.forEach((u, di) => [r.gap + 4, r.gap + 12, r.gap + 22].forEach((d, ri) => {
+        if ((r.free || r.inside) && di === 0 && ri > 0) return;
+        const cx = a[0] + u[0] * (d + bw / 2) * (u[0] ? 1 : 0), cy = a[1] + u[1] * (d + bh / 2) * (u[1] ? 1 : 0);
+        const box = [cx - bw / 2, cy - bh / 2, bw, bh];
+        let cost = (r.angle ? ai * 0.5 + (di ? 6 : 0) : ai * 1.2) + di * 0.15 + ri * 2.5;   // 가까운 자리를 우선(각 라벨은 이등분선 위를 우선)
+        if (box[0] < 2 || box[1] < 2 || box[0] + bw > w - 2 || box[1] + bh > H - 2) cost += 60;
+        obst.forEach(o => { if (o[0] > box[0] - 2 && o[0] < box[0] + bw + 2 && o[1] > box[1] - 2 && o[1] < box[1] + bh + 2) cost += 3 * o[2]; });
+        hard.forEach(h => { if (hit(box, h)) cost += 25; });
+        placed.forEach(p => { if (hit(box, [p[0] - 3, p[1] - 2, p[2] + 6, p[3] + 4])) cost += 80; });
+        if (!best || cost < best.cost) best = { cost, box };
+      }));
+    });
+    const b = best.box; placed.push(b);
+    const fo = sv('foreignObject', { x: b[0], y: b[1] - 8, width: b[2] + 60, height: bh + 16 }, svg);
+    const box = document.createElement('div'); box.style.color = r.col; box.style.paddingTop = '8px'; box.style.textAlign = 'left';   // 그림 캡션의 가운데 정렬을 물려받지 않게
+    if (isMath) box.append(mathEl(r.txt, false)); else box.textContent = plain;
+    fo.append(box);
+  });
+  fig.append(svg);
+  if (g.caption || no) { const cap = el('figcaption'); if (no) cap.append(el('b', '그림 ' + no + ' ')); fillRich(cap, g.caption); fig.append(cap); }
+  return fig;
+}
+// 꼭지 아이콘(작은 선 그림): 글자만 있는 딱딱함을 덜기
+const ICONS = {
+  '탐구 동기': ['M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z', 'M9.5 19h5', 'M10.5 21.5h3'],
+  '개념 톺아보기': ['M4 5.5C6 4.5 9 4.5 12 6c3-1.5 6-1.5 8-.5v13c-2-1-5-1-8 .5-3-1.5-6-1.5-8-.5z', 'M12 6v13'],
+  '개념 잇기': ['M10 14a4 4 0 0 1 0-5.7l2.3-2.3a4 4 0 0 1 5.7 5.7l-1.2 1.2', 'M14 10a4 4 0 0 1 0 5.7l-2.3 2.3a4 4 0 0 1-5.7-5.7l1.2-1.2'],
+  '맥락 넓히기': ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M3 12h18', 'M12 3c3 3.5 3 14.5 0 18', 'M12 3c-3 3.5-3 14.5 0 18'],
+  '정리하기': ['M5 12.5l4.5 4.5L19 7.5'],
+  '개념 정리': ['M6 3.5h9l3 3v14H6z', 'M9 10h6', 'M9 13.5h6', 'M9 17h4']
+};
+function iconEl(name) {
+  const svg = sv('svg', { viewBox: '0 0 24 24', width: 16, height: 16, 'aria-hidden': 'true', class: 'wk-ic' });
+  (ICONS[name] || ICONS['정리하기']).forEach(d => sv('path', { d, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg));
+  return svg;
+}
+function plainText(text) { return splitBlanksOutOfMath(text || '').replace(/\[\[([^\]]{0,12})\]\]/g, '(  $1  )').replace(/\$\$?([^$]+)\$\$?/g, (m, t) => texToPlain(t)); }
+
+function renderWk() {
+  const out = $('wkOut'); out.textContent = '';
+  if (!wkDoc) { out.hidden = true; return; }
+  out.hidden = false;
+  const d = wkDoc, f = lastInput || {};
+  const tools = el('div', null, 'wk-tools');
+  const mk = (label, fn, cls) => { const b = el('button', label, 'sbtn' + (cls ? ' ' + cls : '')); b.type = 'button'; b.onclick = fn; tools.append(b); return b; };
+  [['student', '학생용'], ['teacher', '교사용']].forEach(([v, label]) => { const b = mk(label, () => { wkView = v; renderWk(); }, wkView === v ? 'fill' : ''); b.setAttribute('aria-pressed', String(wkView === v)); });
+  tools.append(el('span', null, 'sp'));
+  mk((wkView === 'student' ? '학생용' : '교사용') + ' 복사', () => copyText(wkText(wkView), '활동지 복사 완료'));
+  mk('학생용 인쇄', () => wkPrint('student')); mk('교사용 인쇄', () => wkPrint('teacher'));
+  out.append(tools);
+
+  const ws = el('article', null, 'wk' + (wkView === 'teacher' ? ' teacher' : ''));
+  ws.append(el('div', '[            ]학교  [      ]학년  [      ]반  이름: [                      ]', 'wk-id'));
+  const head = el('div', null, 'wk-head');
+  const l = el('div', null, 'l'); l.append(rich('div', d.title, 't'), rich('div', '[' + (f.lessonNo || '') + '차시] ' + d.question, 's'));
+  const r = el('div', null, 'r' + (wkView === 'teacher' ? ' teacher' : '')); r.append(document.createTextNode('활동지'), el('small', wkView === 'teacher' ? '교사용' : '학생용'));
+  head.append(l, r); ws.append(head);
+  const ob = el('div', null, 'wk-obj'); ob.append(el('b', '학습 목표')); fillRich(ob, d.objective); ws.append(ob);
+  // 개념 정리: 고른 요소와 관계없이 항상. 성취기준 문장은 AI가 아니라 입력값(교육과정 원문)을 그대로 쓴다
+  const cc = el('section', null, 'wk-concept');
+  let figNo = 0;
+  const ch = el('div', null, 'wk-ch'); const ctg = el('span', null, 'tg'); ctg.append(iconEl('개념 정리'), document.createTextNode('개념 정리')); ch.append(ctg); if (d.concept && d.concept.title) ch.append(rich('span', d.concept.title, 'hd')); cc.append(ch);
+  const stdLines = String(f.standard || '').split('\n').map(x => x.trim()).filter(Boolean);
+  if (stdLines.length) {
+    const sb = el('div', null, 'wk-std'); sb.append(el('b', '성취기준'));
+    stdLines.forEach(line => { const mm = line.match(/^(\[[^\]]+\])\s*(.*)$/); const r = el('div'); if (mm) r.append(el('span', mm[1], 'cd'), document.createTextNode(' ' + mm[2])); else r.textContent = line; sb.append(r); });
+    cc.append(sb);
+  }
+  if (d.concept && d.concept.points.length) {
+    const dl = el('div', null, 'wk-pts');
+    d.concept.points.forEach(p => { const r = el('div', null, 'pt'); r.append(rich('div', p.term, 'tm'), rich('div', p.explain, 'ex2')); dl.append(r); });
+    if (d.concept.figure) { const row = el('div', null, 'wk-frow'); row.append(dl, figureEl(d.concept.figure, ++figNo)); cc.append(row); } else cc.append(dl);
+  }
+  if (d.concept && d.concept.keyFormula) { const kf = el('div', null, 'wk-kf'); kf.append(el('span', '핵심 공식', 'lb'), mathEl(d.concept.keyFormula, true)); cc.append(kf); }
+  ws.append(cc);
+  let no = 0;
+  d.sections.forEach(s => {
+    // 꼭지마다 색 묶음(머리띠·왼쪽 띠·번호·자료·표 머리·라벨 칸·힌트)을 달리해 활동을 구분
+    const sec = el('section', null, 'wk-sec t-' + (WK_THEME[s.tag] || 'wrap'));
+    const sh = el('div', null, 'wk-sh'); const stg = el('span', null, 'tg'); stg.append(iconEl(s.tag), document.createTextNode(s.tag)); sh.append(stg, rich('span', s.heading, 'hd')); sec.append(sh);
+    s.items.forEach(it => {
+      no++;
+      const q = el('div', null, 'wk-q');
+      const qt = el('div', null, 'wk-qt'); qt.append(el('span', String(no), 'wk-no')); fillRich(qt, it.prompt); if (it.source) qt.append(el('span', '반영 ' + plainText(it.source), 'wk-src'));
+      q.append(qt);
+      if (it.figure) {
+        const fg = figureEl(it.figure, ++figNo);
+        // 자료가 짧으면 그림과 나란히, 길면 자료 아래에 그림
+        if (it.material && plainText(it.material).length > 130) { q.append(rich('div', it.material, 'wk-mat'), fg); }
+        else if (it.material) { const row = el('div', null, 'wk-frow'); row.append(rich('div', it.material, 'wk-mat'), fg); q.append(row); } else q.append(fg);
+      } else if (it.material) q.append(rich('div', it.material, 'wk-mat'));
+      if (it.format === '선택') { const c = el('div', null, 'wk-choices'); it.choices.forEach(x => { const sp = el('span'); sp.append(el('i', null, 'wk-box')); fillRich(sp, x); c.append(sp); }); q.append(c); }
+      if (it.format === '표') {
+        const t = el('table', null, 'wk-t'); const hr = el('tr'); it.headers.forEach(h => hr.append(rich('th', h))); t.append(hr);
+        it.rows.forEach(row => { const tr = el('tr'); row.cells.forEach(c => {
+          const ex = /^\s*\(?예\)?[\s.:)]/.test(c) || /^\s*\(예\)/.test(c);
+          const td = c.trim() ? rich('td', c, ex ? 'exm' : '') : el('td', '', 'blank');
+          if (!c.trim()) td.style.setProperty('--h', Math.max(2, Math.min(it.lines + 1, 4)));
+          tr.append(td); }); t.append(tr); });
+        q.append(t);
+      } else if (it.format !== '빈칸') {
+        const t = el('table', null, 'wk-t'); const tr = el('tr'); const bl = el('td', '', 'blank'); bl.style.setProperty('--h', it.lines);
+        tr.append(el('td', it.answerLabel || (it.format === '선택' ? '고른 이유' : '내 생각'), 'wl'), bl); t.append(tr); q.append(t);
+      }
+      if (it.hint) { const h = el('div', null, 'wk-hint'); h.append(el('b', '디딤 힌트')); fillRich(h, it.hint); q.append(h); }
+      const an = el('div', null, 'wk-ans'); an.append(document.createTextNode('예시 답안 · ')); fillRich(an, it.answer);
+      if (it.lookFor) { const lf = el('span', null, 'lf'); lf.append(el('b', '관찰 포인트 · ')); fillRich(lf, it.lookFor); an.append(lf); }
+      q.append(an);
+      sec.append(q);
+    });
+    ws.append(sec);
+  });
+  if (d.checklist.length) {
+    const c = el('div', null, 'wk-chk'); const h = el('div', null, 'h'); h.append(el('span', '스스로 점검'), document.createTextNode(' · 해당하면 표시해 봅시다.')); c.append(h);
+    d.checklist.forEach(x => { const i = el('div', null, 'i'); i.append(el('i', null, 'wk-box')); fillRich(i, x); c.append(i); });
+    ws.append(c);
+  }
+  const rf = el('div', null, 'wk-ref'); const rh = el('div'); rh.append(el('b', '돌아보기 ')); fillRich(rh, d.reflection); rf.append(rh, el('div', '', 'ln'), el('div', '', 'ln')); ws.append(rf);
+  const tn = el('div', null, 'wk-tnote');
+  const nul = el('ul'); (d.teacherNotes.length ? d.teacherNotes : ['없음']).forEach(x => nul.append(rich('li', x))); tn.append(el('h4', '지도 유의점'), nul);
+  if (wkMeta && wkMeta.used) tn.append(el('h4', '반영한 분석 요소 (' + wkMeta.used.length + '개)'), list('ul', wkMeta.used));
+  if (d.checks && d.checks.length) { tn.append(el('h4', '확인 필요')); const ul = el('ul'); d.checks.forEach(x => { const li = el('li'); li.append(badge(x.kind)); fillRich(li, x.text + ' — ' + x.reason); ul.append(li); }); tn.append(ul); }
+  ws.append(tn);
+  const ft = el('div', null, 'wk-foot'); ft.append(el('span', [f.subject, f.lessonNo ? f.lessonNo + '차시' : ''].filter(Boolean).join(' · ')));
+  const fr = el('span'); fr.append(el('em', '수맥 설계 도우미')); const un = wkUnitName(f); if (un) fr.append(document.createTextNode(' · ' + un)); ft.append(fr); ws.append(ft);
+  out.append(ws);
+}
+function wkText(view) {
+  const d = wkDoc, f = lastInput || {}; const L = [d.title + ' (' + (view === 'teacher' ? '교사용' : '학생용') + ')', '[' + (f.lessonNo || '') + '차시] ' + d.question, '학습 목표: ' + d.objective];
+  L.push('', '■ 개념 정리' + (d.concept && d.concept.title ? ' | ' + d.concept.title : ''));
+  if (f.standard) L.push('성취기준: ' + String(f.standard).replace(/\n/g, ' / '));
+  if (d.concept) { d.concept.points.forEach(p => L.push('· ' + p.term + ': ' + p.explain)); if (d.concept.keyFormula) L.push('핵심 공식: $' + d.concept.keyFormula + '$'); }
+  let no = 0;
+  d.sections.forEach(s => {
+    L.push('', '■ ' + s.tag + ' | ' + s.heading);
+    s.items.forEach(it => {
+      no++; L.push(no + '. ' + it.prompt + (view === 'teacher' && it.source ? '  [반영 ' + it.source + ']' : ''));
+      if (it.material) L.push('   자료: ' + it.material);
+      if (it.format === '선택') L.push('   ' + it.choices.map(x => '□ ' + x).join('   '));
+      if (it.format === '표') { L.push('   | ' + it.headers.join(' | ') + ' |'); it.rows.forEach(r => L.push('   | ' + r.cells.map(c => c || '        ').join(' | ') + ' |')); }
+      else if (it.format !== '빈칸') L.push('   [' + (it.answerLabel || '내 생각') + '] ' + '_'.repeat(30));
+      if (it.hint) L.push('   디딤 힌트: ' + it.hint);
+      if (view === 'teacher') { L.push('   예시 답안: ' + it.answer); if (it.lookFor) L.push('   관찰 포인트: ' + it.lookFor); }
+    });
+  });
+  if (d.checklist.length) L.push('', '스스로 점검', ...d.checklist.map(x => '□ ' + x));
+  L.push('', '돌아보기: ' + d.reflection);
+  if (view === 'teacher') { L.push('', '지도 유의점', ...d.teacherNotes.map(x => '· ' + x)); const c = checksText(d); if (c) L.push(c); }
+  return L.map(plainText).join('\n');
+}
+function wkPrint(view) {
+  if (!wkDoc) return;
+  const keep = wkView; wkView = view; renderWk();
+  document.body.classList.add('print-wk');
+  const after = () => { document.body.classList.remove('print-wk'); if (wkView !== keep) { wkView = keep; renderWk(); } window.removeEventListener('afterprint', after); };
+  window.addEventListener('afterprint', after); window.print();
+}
+$('wbGen').onclick = wbGenerate;
+
+renderProvider(); renderKeyStatus(); renderPicker(); syncPicked(); renderTb();
+$('genBtn').firstChild.textContent = '✦ ' + PV() + '로 생성하기';
+</script>
+</body>
+</html>
